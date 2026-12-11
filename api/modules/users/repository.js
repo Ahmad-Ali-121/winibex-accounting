@@ -2,7 +2,7 @@
 // to the database. A password hash never leaves this file in a result.
 
 const COLUMNS = `id, name, email, role, approval_limit, auto_approve_own,
-                 shares_owner_login, is_active, must_change_password, created_at`;
+                 shares_owner_login, can_see_balances, is_active, must_change_password, created_at`;
 
 export async function listPickable(runner) {
   const [rows] = await runner.query(
@@ -37,11 +37,12 @@ export async function emailTaken(runner, email) {
 export async function insert(runner, user) {
   const [result] = await runner.query(
     `INSERT INTO users (name, email, password_hash, must_change_password, role,
-                        approval_limit, auto_approve_own, shares_owner_login, is_active)
-     VALUES (?, ?, ?, 1, ?, ?, ?, ?, 1)`,
+                        approval_limit, auto_approve_own, shares_owner_login, can_see_balances, is_active)
+     VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, 1)`,
     [
       user.name, user.email, user.passwordHash, user.role,
       user.approvalLimit, user.autoApproveOwn ? 1 : 0, user.sharesOwnerLogin ? 1 : 0,
+      user.canSeeBalances ? 1 : 0,
     ],
   );
   return Number(result.insertId);
@@ -51,11 +52,11 @@ export async function update(runner, id, user) {
   await runner.query(
     `UPDATE users
         SET name = ?, role = ?, approval_limit = ?, auto_approve_own = ?,
-            shares_owner_login = ?, is_active = ?
+            shares_owner_login = ?, can_see_balances = ?, is_active = ?
       WHERE id = ?`,
     [
       user.name, user.role, user.approvalLimit, user.autoApproveOwn ? 1 : 0,
-      user.sharesOwnerLogin ? 1 : 0, user.isActive ? 1 : 0, id,
+      user.sharesOwnerLogin ? 1 : 0, user.canSeeBalances ? 1 : 0, user.isActive ? 1 : 0, id,
     ],
   );
 }

@@ -23,7 +23,7 @@ import { mkdir, writeFile, unlink, stat } from 'node:fs/promises';
 
 const PORT = process.env.PORT || 3000;
 
-async function checkNode() {
+function checkNode() {
   return {
     version: process.version,
     platform: `${process.platform} ${process.arch}`,

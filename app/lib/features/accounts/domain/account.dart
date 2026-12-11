@@ -7,6 +7,9 @@ import '../../../core/money/money.dart';
 /// posted and reversed journal lines on this account's ledger code, computed
 /// on every request. Decision 008. The app never adds to it or adjusts it
 /// locally: after a write it asks again.
+///
+/// The balance is null when the server hides it from this login: a staff
+/// member the owner has not allowed to see balances. Decision 070.
 class Account {
   const Account({
     required this.id,
@@ -26,7 +29,9 @@ class Account {
       type: AccountType.from(json['type'] as String?),
       isActive: json['isActive'] as bool? ?? true,
       ledger: LedgerAccount.fromJson(json['ledger'] as Map<String, dynamic>),
-      balance: Money.fromJson(json['balance'] as Map<String, dynamic>),
+      balance: json['balance'] == null
+          ? null
+          : Money.fromJson(json['balance'] as Map<String, dynamic>),
       openingDate: json['openingDate'] as String?,
       ownerUserId: json['ownerUserId'] as int?,
     );
@@ -37,7 +42,7 @@ class Account {
   final AccountType type;
   final bool isActive;
   final LedgerAccount ledger;
-  final Money balance;
+  final Money? balance;
   final String? openingDate;
 
   /// Set only on a pass-through account: a person's own account holding
@@ -87,21 +92,28 @@ class AccountsSummary {
     required this.accounts,
     required this.total,
     required this.historyMerged,
+    this.balancesHidden = false,
   });
 
   factory AccountsSummary.fromJson(Map<String, dynamic> json) => AccountsSummary(
         accounts: (json['accounts'] as List<dynamic>)
             .map((item) => Account.fromJson(item as Map<String, dynamic>))
             .toList(growable: false),
-        total: Money.fromJson(json['total'] as Map<String, dynamic>),
+        total: json['total'] == null
+            ? null
+            : Money.fromJson(json['total'] as Map<String, dynamic>),
         historyMerged: json['historyMerged'] as bool? ?? false,
+        balancesHidden: json['balancesHidden'] as bool? ?? false,
       );
 
   final List<Account> accounts;
 
   /// From the server. Never recomputed here: two places that both know how to
-  /// total a set of balances will eventually disagree.
-  final Money total;
+  /// total a set of balances will eventually disagree. Null when hidden.
+  final Money? total;
+
+  /// The server left out every balance and the total for this login.
+  final bool balancesHidden;
 
   /// While this is false, entries dated before 1 July 2026 are excluded from
   /// every balance above, because the opening entry already contains them.

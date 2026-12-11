@@ -10,6 +10,7 @@ import '../../../core/widgets/money_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../application/ledger_providers.dart';
 import '../domain/ledger.dart';
+import 'widgets/warnings_dialog.dart';
 
 /// What is waiting to be approved, oldest first.
 ///
@@ -125,9 +126,24 @@ class _ApprovalCard extends ConsumerWidget {
     );
   }
 
+  /// The money is checked again when approving. A bank that would go below
+  /// zero is asked about, and on "Save anyway" approved with that confirmed.
+  /// Office cash or petty cash that would go below zero is refused, and the
+  /// reason says what the account holds now. Decision 070.
   Future<void> _approve(BuildContext context, WidgetRef ref, int id) async {
-    final refusal = await ref.read(approvalActionsProvider.notifier).approve(id);
-    if (refusal != null && context.mounted) _showRefusal(context, refusal);
+    final actions = ref.read(approvalActionsProvider.notifier);
+    var acknowledged = <String>[];
+    while (true) {
+      final refusal = await actions.approve(id, acknowledged: acknowledged);
+      if (refusal == null || !context.mounted) return;
+      if (!refusal.isWarnings) {
+        _showRefusal(context, refusal);
+        return;
+      }
+      final goAhead = await showWarningsDialog(context, refusal.warnings);
+      if (!goAhead || !context.mounted) return;
+      acknowledged = [...acknowledged, ...refusal.warnings.map((warning) => warning.code)];
+    }
   }
 
   /// The server's reason, such as "That entry is above your approval limit."

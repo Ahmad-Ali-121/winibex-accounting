@@ -585,7 +585,7 @@
   "roleStaff": "Staff",
   "roleHelpTitle": "What each role can do",
   "roleAdminHelp": "Approves other people's entries, moves money between accounts, reverses entries, pays people back, adds vendors, issues cheques and clears flags. Cannot add people or change settings.",
-  "roleStaffHelp": "Records money in and money out and sends it for approval. Cannot approve anything, including their own entries.",
+  "roleStaffHelp": "Records money in and money out and sends it for approval. Never approves anyone else's entries. The owner can let them see balances or post their own entries, below.",
   "officeLoginHelp": "Turn this on for anyone who also knows the office login password. When the office login approves an entry this person made, the app keeps a quiet note, because it may be the same person approving their own work.",
   "fieldFullName": "Full name",
   "fieldRole": "Role",
@@ -642,7 +642,7 @@
   "capClearFlags": "Mark flags as reviewed",
   "capPeople": "Add people and change what they can do",
   "capLimited": "Depends on settings",
-  "capLimitedTip": "For an admin, this depends on their settings: an optional approval limit, and whether their own entries post straight away.",
+  "capLimitedTip": "Depends on this person's settings, which the owner sets: an approval limit, whether their own entries post straight away, and for staff, whether they see company balances.",
   "a11yYes": "Yes",
   "a11yNo": "No",
   "peopleNobodyDeleted": "Nobody is deleted. Someone who leaves is switched off, so every entry keeps the name of who made it.",
@@ -1561,5 +1561,29 @@
   },
   "taxSayNotOurCost": "It is not our cost: we only hold it until it is paid over.",
   "taxSayClaimable": "We can claim it back against our income tax.",
-  "taxSayFinalCost": "It is a final cost: we cannot claim it back."
+  "taxSayFinalCost": "It is a final cost: we cannot claim it back.",
+  "balanceHidden": "Hidden",
+  "balancesHiddenTip": "The owner has hidden company balances for your login. They can change this under Settings, People.",
+  "dashboardBalancesHiddenTitle": "Balances are hidden for your login",
+  "dashboardBalancesHiddenDetail": "You can still record entries and see them in Transactions. The owner can show balances to you under Settings, People.",
+  "accountsBalancesHidden": "Balances are hidden for your login. You can still choose these accounts on an entry. The owner can change this under Settings, People.",
+  "entrySavedOverLimit": "Above your posting limit, so it was sent for approval.",
+  "entryPostLimitNote": "You post your own entries up to {amount}. A larger one is sent for approval.",
+  "@entryPostLimitNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dialogSectionPermissions": "What they may do",
+  "fieldSeesBalances": "Can see company balances",
+  "hintSeesBalances": "On: sees cash held, money in and out this month, and each account's balance. Off: still records and sees entries, but not these figures.",
+  "hintStaffPostsOwn": "On: their own entries go straight into the books, up to the limit below. Off: someone else approves every entry. Never anyone else's entries.",
+  "fieldPostingLimit": "Posting limit (PKR)",
+  "hintPostingLimit": "The biggest own entry they may post without approval. Leave empty for no limit. A limit is recommended: an entry nobody else checks is how mistakes reach the books.",
+  "peoplePostsOwnUpTo": "Posts own entries up to",
+  "peoplePostsOwnAnyAmount": "Posts own entries, any amount",
+  "peopleBalancesHidden": "Balances hidden",
+  "capSeeBalances": "See company balances"
 }

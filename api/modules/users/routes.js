@@ -48,6 +48,7 @@ const addSchema = z.object({
   approvalLimit: limitSchema.optional(),
   autoApproveOwn: z.boolean().optional(),
   sharesOwnerLogin: z.boolean().optional(),
+  canSeeBalances: z.boolean().optional(),
 });
 
 const changeSchema = z.object({
@@ -56,6 +57,7 @@ const changeSchema = z.object({
   approvalLimit: limitSchema.optional(),
   autoApproveOwn: z.boolean().optional(),
   sharesOwnerLogin: z.boolean().optional(),
+  canSeeBalances: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
 

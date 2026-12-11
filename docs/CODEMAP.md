@@ -7,7 +7,7 @@ why it exists.
 Kept current as the project grows. If a file is not here, it was added after
 this was last updated.
 
-Last updated: 2026-10-27 (People and permissions).
+Last updated: 2026-10-29 (batch H: what staff may see and do).
 
 ---
 
@@ -213,6 +213,10 @@ Numbered SQL files, run in order. The database remembers which have run.
   separate rebillable money-out category, drops "absorbed" from the client
   advertising category's name, and clears flags on rejected entries.
   Decision 062.
+- **`008_staff_permissions.sql`**: one column on `users`,
+  `can_see_balances`, switched on for everyone who already exists, and one
+  CHECK in place of two so a staff member who posts their own entries may
+  have a limit. Decisions 070 and 071.
 
 ### `api/scripts/`: tools you run by hand
 
@@ -232,7 +236,7 @@ Numbered SQL files, run in order. The database remembers which have run.
 
 Every `.js` file here tests one area. They run against a real database, never a
 fake one, because the guarantees being tested live in the database. `npm test`
-runs them all. 463 tests after batch G: 460 pass, 3 argon2 tests skip until
+runs them all. 480 tests after batch H: 477 pass, 3 argon2 tests skip until
 that package is installed.
 
 Test files:
@@ -282,9 +286,14 @@ Test files:
   by direction, a tax added by hand worked out by the server, a charge with
   no account going to the usual one, and a charge refused on a non-cost
   account.
-- **`users.test.js`**: only the owner manages people, staff get no limit, no
-  second owner, the owner row cannot be changed, switching off and resetting
-  a password end every session.
+- **`users.test.js`**: only the owner manages people, a staff limit only
+  with own posting, no second owner, the owner row cannot be changed,
+  switching off and resetting a password end every session.
+- **`batch-h.test.js`**: migration 008's CHECK, balances hidden from staff
+  without the switch while the owner and admins always see them, staff
+  posting their own entries within and over the limit and never anyone
+  else's, and the money checked again at approval: cash refused, a bank
+  warned and confirmed, not asked twice. Decisions 070 and 071.
 
 ---
 
@@ -337,6 +346,9 @@ Test files:
   with an icon, a message and an optional action button.
 - **`widgets/error_panel.dart`**: displays API errors with the human-readable
   message and a retry button. Maps error codes to localised strings.
+- **`widgets/hidden_amount.dart`**: a lock and "Hidden" where a balance
+  would be, for a staff login the owner has not allowed to see balances.
+  `BalanceText` shows the balance, or this when the server left it out.
 - **`widgets/reason_dialog.dart`**: the one dialog that asks for a short
   reason (rejecting an entry, marking a flag reviewed). Wide enough to read,
   and says so when the reason is too short.
@@ -440,7 +452,7 @@ Current features:
 
 ### `app/test/`
 
-172 Flutter widget tests after batch G, 2026-10-29. Flutter analyze clean.
+188 Flutter widget tests after batch H, 2026-10-29. Flutter analyze clean.
 
 - **`foundation_test.dart`**: checks the theme and glossary hold together.
 - **`login_test.dart`**: checks the login screen behaves on success, wrong
@@ -456,13 +468,17 @@ Current features:
   refused posting that reuses the key, the form starting again after a save,
   the six currencies, and the tax and charges step.
 - **`approvals_screen_test.dart`**: the approval inbox, including a refused
-  approval that says why and leaves the card in place.
+  approval that says why and leaves the card in place, a bank going below
+  zero asked about and approved once confirmed, and cash refused.
+- **`dashboard_screen_test.dart`**: the money cards, and the one card shown
+  instead when balances are hidden.
 - **`flags_screen_test.dart`**: the review list, the Mark reviewed button
   for the owner and admins only, a short note sending nothing, a refusal shown.
 - **`errors_test.dart`**: no answer, an unreadable answer and a refusal are
   told apart and each gets its own message.
-- **`auth_user_test.dart`**: who may post their own entries: the owner, and
-  an admin with auto-approve. Nobody else.
+- **`auth_user_test.dart`**: who may post their own entries: the owner, an
+  admin with auto-approve, and a staff member the owner allows, with their
+  limit. Whether balances are shown.
 - **`taxes_screen_test.dart`**: the tax cards, a new rate, rules, ending a
   tax, adding one.
 - **`entry_editing_test.dart`**: a sent-back entry fixed and resent as the
@@ -481,6 +497,7 @@ Current features:
 - **`money_moves_test.dart`**: moving money, the top-up, warnings sent again
   under the same key, paying back, reversing, and the opening balances.
 - **`people_screen_test.dart`**: the People screen: the office login has no
-  buttons, rupees become paisa, short passwords and refusals.
+  buttons, rupees become paisa, short passwords and refusals, a new staff
+  member's balances switch, a staff posting limit, and the staff chips.
 
 ---

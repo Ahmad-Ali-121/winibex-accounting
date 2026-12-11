@@ -15,6 +15,7 @@ class TeamMember {
     this.sharesOwnerLogin = false,
     this.isActive = true,
     this.mustChangePassword = false,
+    this.canSeeBalances = true,
   });
 
   factory TeamMember.fromJson(Map<String, dynamic> json) => TeamMember(
@@ -29,6 +30,7 @@ class TeamMember {
         sharesOwnerLogin: json['sharesOwnerLogin'] as bool? ?? false,
         isActive: json['isActive'] as bool? ?? true,
         mustChangePassword: json['mustChangePassword'] as bool? ?? false,
+        canSeeBalances: json['canSeeBalances'] as bool? ?? true,
       );
 
   final int id;
@@ -38,15 +40,21 @@ class TeamMember {
   /// owner, admin or staff.
   final String role;
 
-  /// The biggest entry an admin may approve. Null means no limit.
+  /// For an admin, the biggest entry they may approve. For a staff member who
+  /// posts their own entries, the biggest one they may post. Null means no
+  /// limit.
   final Money? approvalLimit;
   final bool autoApproveOwn;
   final bool sharesOwnerLogin;
   final bool isActive;
   final bool mustChangePassword;
 
+  /// Always true for the owner and admins. Decision 070.
+  final bool canSeeBalances;
+
   bool get isOwner => role == 'owner';
   bool get isAdmin => role == 'admin';
+  bool get isStaff => role == 'staff';
 }
 
 /// What the owner fills in to add someone, or to change them. Fields left null
@@ -60,6 +68,7 @@ class TeamMemberForm {
     this.approvalLimit,
     this.autoApproveOwn = false,
     this.sharesOwnerLogin = false,
+    this.canSeeBalances = true,
   });
 
   final String name;
@@ -70,6 +79,9 @@ class TeamMemberForm {
   final bool autoApproveOwn;
   final bool sharesOwnerLogin;
 
+  /// Sent for staff only. The server always shows balances to an admin.
+  final bool canSeeBalances;
+
   Map<String, dynamic> toAddRequest() => {
         'name': name,
         'email': email,
@@ -78,6 +90,7 @@ class TeamMemberForm {
         'approvalLimit': approvalLimit?.toJson(),
         'autoApproveOwn': autoApproveOwn,
         'sharesOwnerLogin': sharesOwnerLogin,
+        if (role == 'staff') 'canSeeBalances': canSeeBalances,
       };
 
   Map<String, dynamic> toChangeRequest() => {
@@ -86,5 +99,6 @@ class TeamMemberForm {
         'approvalLimit': approvalLimit?.toJson(),
         'autoApproveOwn': autoApproveOwn,
         'sharesOwnerLogin': sharesOwnerLogin,
+        if (role == 'staff') 'canSeeBalances': canSeeBalances,
       };
 }

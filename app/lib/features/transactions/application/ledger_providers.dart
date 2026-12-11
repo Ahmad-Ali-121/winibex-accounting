@@ -65,9 +65,14 @@ class ApprovalActions extends _$ApprovalActions {
   @override
   void build() {}
 
-  Future<ApiException?> approve(int id) async {
+  /// [acknowledged]: warnings the approver confirmed, such as a bank going
+  /// below zero since the entry was made. A refusal with isWarnings true asks
+  /// for exactly that. Decision 070.
+  Future<ApiException?> approve(int id, {List<String> acknowledged = const []}) async {
     try {
-      await ref.read(transactionsRepositoryProvider).approve(id, newIdempotencyKey());
+      await ref
+          .read(transactionsRepositoryProvider)
+          .approve(id, newIdempotencyKey(), acknowledged: acknowledged);
     } catch (error) {
       return ApiException.from(error);
     }

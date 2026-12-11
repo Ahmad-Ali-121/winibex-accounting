@@ -13,8 +13,8 @@ transactions, triggers, constraints.
 cd api && npm run test
 ```
 
-463 API tests after batch G, 2026-10-29: 460 pass, 3 skip (the argon2
-tests, until that package is installed). 172 Flutter widget tests.
+480 API tests after batch H, 2026-10-29: 477 pass, 3 skip (the argon2
+tests, until that package is installed). 188 Flutter widget tests.
 Flutter analyze clean.
 
 ### Must always pass
@@ -44,6 +44,17 @@ read payroll when `payroll_visible_to_all` is false. Only the owner can list,
 add or change people; there is never a second owner; switching someone off or
 resetting their password ends their sessions and the old password fails
 (`tests/users.test.js`, decision 063).
+
+**Staff permissions and money at approval.** `tests/batch-h.test.js`:
+migration 008's CHECK; staff without `can_see_balances` get null figures on
+accounts and the dashboard and a refusal on petty cash, while the owner and
+admins always see them; a staff member allowed to post does so within the
+limit, recorded as auto, is refused above it, and never approves anyone
+else's; switching own posting off clears the limit. At approval, office cash
+spent since the entry was made is refused and the entry stays waiting, a
+bank going below zero is a warning confirmed and kept on the entry, a bank
+warning confirmed at entry is not asked again, and money in is never
+stopped. Decisions 070 and 071.
 
 **Sequences.** Concurrent invoice creation produces no gaps and no duplicates.
 
@@ -143,7 +154,11 @@ cd app && flutter analyze
 - Widget tests for batch C: moving money and its warnings, the petty cash
   top-up, paying back, reversing from the journal panel, and the opening
   balances, owner and admin
-- Widget tests for the approval inbox, including a refused approval
+- Widget tests for the approval inbox, including a refused approval, a bank
+  warning at approval confirmed or gone back from, and cash refused
+- Widget tests for hidden balances on Accounts and the dashboard, the staff
+  switches and posting limit on People, and an own entry above the limit sent
+  for approval
 - Widget tests for the review list and Mark reviewed
 - Widget tests for the People screen: the owner row has no actions, a limit
   typed in rupees is sent in paisa, a short temporary password sends nothing,

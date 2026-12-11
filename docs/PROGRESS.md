@@ -8,9 +8,13 @@ Read this first. Update it before ending any session.
 screen (D15, batches A to E). Batches F and G added ledger codes and headings,
 find on this screen (Ctrl+F), a Settings home of cards, and import and export
 of ledger codes and taxes as CSV files, so the accountant never needs
-phpMyAdmin. 463 API tests (460 pass, 3 argon2 skips), 172 Flutter tests,
-analyze clean, and each batch checked step by step in the app. Batches E, F
-and G are pushed together; none needs a migration.
+phpMyAdmin. Batches E, F and G are pushed. Batch H, written 2026-10-29, adds
+a per-person switch for staff seeing company balances, staff posting their
+own entries with a limit or none, and money checked again at approval
+(decisions 070 and 071). It needs migration 008 applied in phpMyAdmin before
+its code is pushed. 480 API tests (477 pass, 3 argon2 skips), 188 Flutter
+tests, analyze and lint clean. Next: Ahmad's run of the tests and the app
+check for batch H.
 
 Production holds empty books, with migrations 000 to 007 applied. Next, in this order: enter the real
 30 June 2026 balances on the Opening balances screen, then the accountant's
@@ -21,7 +25,11 @@ entries. Batch history and test counts are in the session log below.
 The API runs on Hostinger at api-accounting.winibex.com; the web app is at
 accounting.winibex.com. Both deploy automatically: the API via Hostinger Git
 integration on push, the web app via GitHub Actions building Flutter web and
-uploading over FTP. The accountant review document is with the accountant.
+uploading over FTP. No accountant is engaged yet. A friend who is an
+accountant has the earlier review document but has not confirmed anything.
+The chart and tax rates are being researched from official sources with
+ChatGPT and DeepSeek (`claude/AI-RESEARCH-PROMPT.md`), and an accountant
+confirms them before they are relied on.
 
 ## Deployed
 
@@ -57,8 +65,10 @@ These are not Phase 1 features. They are setup tasks and external dependencies.
    with `must_change_password = 1`
 5. **Done 2026-10-27. Onest font files** in `app/assets/fonts/`
 6. **Dropped. check-docs.js guard script.** Decision 062
-7. **PSEB certificate expiry date.** For the expiry warning flag. Ahmad to
-   supply
+7. **PSEB renewal.** The certificate (Z-25-16060/25) was valid August 2025
+   to July 2026. Whether it was renewed is unknown; Ahmad is checking on the
+   PSEB portal. Until that is known, `pseb_registered` and the s.154A rate for
+   entries from August 2026 are in doubt. See the session log, 2026-11-06
 8. **Defects found while writing the test.** D1 to D14 are fixed or
    settled, locally (decisions 056 to 058). `docs/PHASE1-TEST.md` says where
    each fix shows. Still open: D15, the Phase 1 features with no screen in the
@@ -362,9 +372,12 @@ was built in Phase 1. This phase adds the full reporting suite.
 
 ## Blocked, waiting on Ahmad
 
-- [x] PSEB active, on ATL, not PRA registered, paid-up capital up to PKR 1 million
+- [x] On ATL, not PRA registered, not registered for sales tax with FBR
+- [x] Paid-up capital PKR 100,000 (1,000 shares of PKR 100), authorised
+      PKR 1,000,000, per Form 1 at incorporation on 30 April 2025. Five
+      individual shareholders, 200 shares each
+- [ ] PSEB: certificate valid August 2025 to July 2026. Renewal unknown
 - [x] Hostinger database engine: MariaDB 11.8.9. Node 24.x
-- [ ] PSEB certificate expiry date, for the expiry warning
 - [ ] Current monthly salary for Ahmad Ali Khan, Maryam, Fazal
 - [ ] Upwork IDs and split percent for each
 - [ ] Real balances on 30 June 2026 for every account, from bank statements,
@@ -375,6 +388,48 @@ was built in Phase 1. This phase adds the full reporting suite.
 ---
 
 ## Session log
+
+### 2026-11-06 (company documents read; ChatGPT's questions answered)
+Ahmad shared the SECP incorporation papers, the NTN printout and the PSEB
+certificate. Paid-up capital is PKR 100,000; the PKR 1 million used so far is
+the authorised capital. Incorporated 30 April 2025, year end 30 June. NTN
+active for income tax, not registered for sales tax. **The PSEB certificate
+ran to July 2026, and whether it was renewed is unknown,** although the
+project notes and `pseb_registered` say active. Ahmad is checking the PSEB
+portal. ChatGPT's questions were answered with him one at a time; three
+points were flagged for sourced answers before anything changes: foreign
+income reaches Winibex through a foreign individual's Upwork account (split
+verbally, usually 50%) and Fazal's personal account; directors divide
+money monthly as "salary" by the bank balance; some local clients pay Fazal.
+
+### 2026-10-29 (batch H written: staff permissions, money checked at approval)
+Built against Ahmad's repo zip. Server: migration 008 (`can_see_balances`,
+one CHECK in place of two); `/accounts`, `/accounts/:id` and `/dashboard`
+leave out money figures for staff without the switch, and petty cash status
+is refused; `/people` takes `canSeeBalances`, and a staff member may keep a
+limit when they post their own entries; approving checks office and petty
+cash again (refused) and a bank (a warning to confirm), with
+`acknowledged_warnings` on `/transactions/:id/approve`. App: the People
+dialog has "What they may do" for staff, with the two switches and the
+posting limit; cards say "Balances hidden" and "Posts own entries up to";
+hidden figures show a lock; the entry form sends an own entry above the
+limit for approval and says so; the approval inbox asks about a bank going
+below zero. Seven old lint errors fixed. 17 new API tests in
+`batch-h.test.js` and one rewritten (480), 16 new Flutter tests (188).
+Decision 071. Ahmad clarified that no accountant is engaged; a friend who is
+an accountant has the review document.
+
+### 2026-10-29 (open items decided; research prompt; batch H planned)
+E, F and G pushed and checked live. Ahmad decided open items C (petty cash
+keeps approval), F (password only) and G (no automatic rejection), and chose
+per-person switches for D (staff seeing balances) and H (staff posting their
+own entries, with a limit or none). He found that approval did not check cash
+again; approval will refuse office or petty cash going below zero and warn
+for a bank. All in decision 070, to be built as batch H with migration 008.
+`claude/AI-RESEARCH-PROMPT.md` is a prompt for ChatGPT and DeepSeek to
+research the chart of accounts and tax rates from official sources and
+return import files; the results come back to Claude to compare before
+anything is imported, and an accountant confirms before production.
 
 ### 2026-10-29 (batch G passed; E, F and G pushed together)
 Ahmad's run: 463 API tests (460 pass, 3 skip), 172 Flutter tests, and all 10

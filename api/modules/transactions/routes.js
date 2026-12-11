@@ -122,9 +122,16 @@ transactionRoutes.post('/transactions/:id/submit', requireAuth, async (req, res)
   res.json(await service.submitForApproval({ user: actorFrom(req), id, ip: req.ip }));
 });
 
+// acknowledged_warnings: the warnings the approver has read and confirmed,
+// such as a bank going below zero since the entry was made. Decision 070.
+const approveBody = z.object({ acknowledged_warnings: z.array(z.string()).max(20).optional() });
+
 transactionRoutes.post('/transactions/:id/approve', requireAuth, money, async (req, res) => {
   const { id } = parseOrThrow(idParamSchema, req.params);
-  res.json(await service.approve({ user: actorFrom(req), id, ip: req.ip }));
+  const body = parseOrThrow(approveBody, req.body ?? {});
+  res.json(await service.approve({
+    user: actorFrom(req), id, ip: req.ip, acknowledged: body.acknowledged_warnings ?? [],
+  }));
 });
 
 // Back to a draft: a submitted entry taken back by its sender, or a rejected

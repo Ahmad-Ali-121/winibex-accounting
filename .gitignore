@@ -11,6 +11,7 @@ coverage/
 # Uploads and generated documents never belong in the repo
 uploads/
 api/uploads/
+_handoff/
 
 # Flutter
 app/build/

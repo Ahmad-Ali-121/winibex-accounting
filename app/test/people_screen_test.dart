@@ -29,9 +29,12 @@ const _maryam = TeamMember(
 const _fazal = TeamMember(id: 3, name: 'Fazal', email: 'fazal@winibex.com', role: 'staff');
 
 class _FakeRepository extends PeopleRepository {
-  _FakeRepository({this.refuseAdd}) : super(dio: Dio());
+  _FakeRepository({this.refuseAdd, this.extra = const []}) : super(dio: Dio());
 
   final ApiException? refuseAdd;
+
+  /// People listed after the usual three.
+  final List<TeamMember> extra;
   TeamMemberForm? added;
   int? changedId;
   Map<String, dynamic>? changes;
@@ -39,7 +42,7 @@ class _FakeRepository extends PeopleRepository {
   String? resetTo;
 
   @override
-  Future<List<TeamMember>> list() async => [_owner, _maryam, _fazal];
+  Future<List<TeamMember>> list() async => [_owner, _maryam, _fazal, ...extra];
 
   @override
   Future<void> add(TeamMemberForm form) async {
@@ -149,6 +152,81 @@ void main() {
     expect(repository.added?.approvalLimit, isNull);
     expect(repository.added?.autoApproveOwn, isFalse);
     expect(find.text(l10n.personAdded('Ali')), findsOneWidget);
+  });
+
+  // Decision 070.
+  testWidgets('a new staff member starts with balances hidden, and the switch shows them', (tester) async {
+    final repository = _FakeRepository();
+    await _pump(tester, repository);
+    final l10n = _l10n(tester);
+
+    await tester.tap(find.text(l10n.actionAddPerson));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field(l10n.fieldFullName), 'Ali');
+    await tester.enterText(_field(l10n.fieldEmail), 'ali@winibex.com');
+
+    final balances = find.widgetWithText(SwitchListTile, l10n.fieldSeesBalances);
+    expect(tester.widget<SwitchListTile>(balances).value, isFalse);
+    await tester.ensureVisible(balances);
+    await tester.tap(balances);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(_field(l10n.fieldTemporaryPassword), 'Welcome-2026');
+    await tester.tap(find.widgetWithText(FilledButton, l10n.actionAddPerson).last);
+    await tester.pumpAndSettle();
+
+    expect(repository.added?.canSeeBalances, isTrue);
+    expect(repository.added?.toAddRequest()['canSeeBalances'], isTrue);
+  });
+
+  testWidgets('staff allowed to post their own entries get a posting limit, sent in paisa', (tester) async {
+    final repository = _FakeRepository();
+    await _pump(tester, repository);
+    final l10n = _l10n(tester);
+
+    await tester.tap(find.text(l10n.actionAddPerson));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field(l10n.fieldFullName), 'Ali');
+    await tester.enterText(_field(l10n.fieldEmail), 'ali@winibex.com');
+    expect(_field(l10n.fieldPostingLimit), findsNothing, reason: 'no limit field until posting is on');
+
+    final posts = find.widgetWithText(SwitchListTile, l10n.fieldPostsOwn);
+    await tester.ensureVisible(posts);
+    await tester.tap(posts);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(_field(l10n.fieldPostingLimit));
+    await tester.enterText(_field(l10n.fieldPostingLimit), '10,000');
+    await tester.enterText(_field(l10n.fieldTemporaryPassword), 'Welcome-2026');
+    await tester.tap(find.widgetWithText(FilledButton, l10n.actionAddPerson).last);
+    await tester.pumpAndSettle();
+
+    expect(repository.added?.role, 'staff');
+    expect(repository.added?.autoApproveOwn, isTrue);
+    expect(repository.added?.approvalLimit?.minorUnits, 1000000);
+  });
+
+  testWidgets('a staff card says when balances are hidden and how much they post', (tester) async {
+    final repository = _FakeRepository(
+      extra: const [
+        TeamMember(
+          id: 4,
+          name: 'Bilal',
+          email: 'bilal@winibex.com',
+          role: 'staff',
+          canSeeBalances: false,
+          autoApproveOwn: true,
+          approvalLimit: Money.pkr(1000000),
+        ),
+      ],
+    );
+    await _pump(tester, repository);
+    final l10n = _l10n(tester);
+
+    expect(find.text(l10n.peopleBalancesHidden), findsOneWidget);
+    expect(find.text(l10n.peoplePostsOwnUpTo), findsOneWidget);
+    expect(find.text('PKR 10,000.00'), findsOneWidget);
+    expect(find.text(l10n.peopleNeedsApproval), findsOneWidget, reason: 'Fazal still needs approval');
   });
 
   testWidgets('an admin limit typed in rupees is sent in paisa', (tester) async {

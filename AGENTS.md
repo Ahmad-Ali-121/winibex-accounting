@@ -79,9 +79,9 @@ Local development runs the same major version in Docker. What this changes:
 
 Roles: `owner` (the shared winibexoffice account), `admin`, `staff`. There is
 no separate approver role. Full rules in `docs/SCHEMA.md`, Permissions.
-Non-negotiable: nobody approves their own entry under the same login. Owner
-and auto-approve admins post their own entries directly, recorded as
-`approval_method = auto`. When the owner login approves an entry made by
+Non-negotiable: nobody approves their own entry under the same login. Owner,
+auto-approve admins, and staff the owner allows post their own entries
+directly, recorded as `approval_method = auto`. When the owner login approves an entry made by
 someone who shares it, set `possible_self_approval`.
 
 Books go live on 2026-07-01 with an opening entry. Entries dated earlier are
@@ -141,7 +141,7 @@ a service interface documented in `docs/API.md`. Shared code lives in `core/`.
   guarantees being tested live in the database
 - ESLint 9 flat config, no plugins. `Math.round` and `parseFloat` are blocked
   rules, because money is whole paisa and must never become a decimal
-- 463 API tests (3 argon2 skips), 172 Flutter widget tests after batch G
+- 480 API tests (3 argon2 skips), 188 Flutter widget tests after batch H
 - Full rules in `docs/TESTING.md`
 
 ## UI rules

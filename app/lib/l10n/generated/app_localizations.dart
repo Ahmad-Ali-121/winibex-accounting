@@ -2071,7 +2071,7 @@ abstract class AppLocalizations {
   /// No description provided for @roleStaffHelp.
   ///
   /// In en, this message translates to:
-  /// **'Records money in and money out and sends it for approval. Cannot approve anything, including their own entries.'**
+  /// **'Records money in and money out and sends it for approval. Never approves anyone else\'s entries. The owner can let them see balances or post their own entries, below.'**
   String get roleStaffHelp;
 
   /// No description provided for @officeLoginHelp.
@@ -2329,7 +2329,7 @@ abstract class AppLocalizations {
   /// No description provided for @capLimitedTip.
   ///
   /// In en, this message translates to:
-  /// **'For an admin, this depends on their settings: an optional approval limit, and whether their own entries post straight away.'**
+  /// **'Depends on this person\'s settings, which the owner sets: an approval limit, whether their own entries post straight away, and for staff, whether they see company balances.'**
   String get capLimitedTip;
 
   /// No description provided for @a11yYes.
@@ -4779,6 +4779,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It is a final cost: we cannot claim it back.'**
   String get taxSayFinalCost;
+
+  /// No description provided for @balanceHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get balanceHidden;
+
+  /// No description provided for @balancesHiddenTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner has hidden company balances for your login. They can change this under Settings, People.'**
+  String get balancesHiddenTip;
+
+  /// No description provided for @dashboardBalancesHiddenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances are hidden for your login'**
+  String get dashboardBalancesHiddenTitle;
+
+  /// No description provided for @dashboardBalancesHiddenDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still record entries and see them in Transactions. The owner can show balances to you under Settings, People.'**
+  String get dashboardBalancesHiddenDetail;
+
+  /// No description provided for @accountsBalancesHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances are hidden for your login. You can still choose these accounts on an entry. The owner can change this under Settings, People.'**
+  String get accountsBalancesHidden;
+
+  /// No description provided for @entrySavedOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Above your posting limit, so it was sent for approval.'**
+  String get entrySavedOverLimit;
+
+  /// No description provided for @entryPostLimitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You post your own entries up to {amount}. A larger one is sent for approval.'**
+  String entryPostLimitNote(String amount);
+
+  /// No description provided for @dialogSectionPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'What they may do'**
+  String get dialogSectionPermissions;
+
+  /// No description provided for @fieldSeesBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Can see company balances'**
+  String get fieldSeesBalances;
+
+  /// No description provided for @hintSeesBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'On: sees cash held, money in and out this month, and each account\'s balance. Off: still records and sees entries, but not these figures.'**
+  String get hintSeesBalances;
+
+  /// No description provided for @hintStaffPostsOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: their own entries go straight into the books, up to the limit below. Off: someone else approves every entry. Never anyone else\'s entries.'**
+  String get hintStaffPostsOwn;
+
+  /// No description provided for @fieldPostingLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting limit (PKR)'**
+  String get fieldPostingLimit;
+
+  /// No description provided for @hintPostingLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The biggest own entry they may post without approval. Leave empty for no limit. A limit is recommended: an entry nobody else checks is how mistakes reach the books.'**
+  String get hintPostingLimit;
+
+  /// No description provided for @peoplePostsOwnUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts own entries up to'**
+  String get peoplePostsOwnUpTo;
+
+  /// No description provided for @peoplePostsOwnAnyAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts own entries, any amount'**
+  String get peoplePostsOwnAnyAmount;
+
+  /// No description provided for @peopleBalancesHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances hidden'**
+  String get peopleBalancesHidden;
+
+  /// No description provided for @capSeeBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'See company balances'**
+  String get capSeeBalances;
 }
 
 class _AppLocalizationsDelegate

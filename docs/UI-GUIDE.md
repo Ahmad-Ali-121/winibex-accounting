@@ -161,7 +161,9 @@ Currency and tax
 - A tax that was not in effect on the transaction date
 
 Money that cannot exist
-- Cash or petty cash going below zero. You cannot spend cash you do not have
+- Cash or petty cash going below zero. You cannot spend cash you do not have.
+  Checked again at approval, because cash may have been spent since the
+  entry was made; the entry stays waiting. Decision 071
 - A transfer where source and destination are the same account
 - Transfer legs that do not match, unless the difference is recorded as a fee
 - Reimbursing a person more than the company owes them
@@ -196,7 +198,8 @@ Receipts and records
 - Date more than 90 days in the past. Not raised for historical entries, which
   are old by definition
 - Posting to a closed client or completed project
-- Bank account going below zero
+- Bank account going below zero. Asked again at approval, unless it was
+  confirmed when the entry was made. Decision 071
 - Cash expense at or above 50,000 PKR
 - Recurring cost amount more than 20 percent away from its estimate
 - Rebillable spend on a client with no active project
@@ -237,22 +240,45 @@ saying only the owner can add people. Decision 063.
   always visible, each role with its own icon (owner solid, admin tinted,
   staff neutral, so rank reads before the label). "See exactly who can do
   what" opens a table of tasks against Owner, Admin and Staff: a tick, a dash,
-  or "depends on settings" for an admin's limit and own-entry posting
+  or "depends on settings" for an admin's limit and own-entry posting, and for
+  staff, own-entry posting and seeing company balances
 - People are grouped: Office login, Admins, Staff, then Switched off, each
   with a count. Two cards per row on a wide screen, one on a phone
 - A card per person: initials, name, email, a role badge, and chips with an
   icon each saying what is special about them: "Approves up to PKR 50,000.00",
-  "Posts own entries", "Every entry needs approval", "Also uses the office
-  login", "Has not set their own password yet", "Switched off". A switched-off
-  card is dimmed
+  "Posts own entries", "Every entry needs approval", "Posts own entries up to
+  PKR 10,000.00" or "Posts own entries, any amount" and "Balances hidden" for
+  staff, "Also uses the office login", "Has not set their own password yet",
+  "Switched off". A switched-off card is dimmed
 - Edit is a button; Reset password and Switch off sit in a menu, because they
   are rarer and stronger. Switching off asks first. None on the office login
 - Add person is three short sections: who (name, email), role (two cards to
   pick from, with what each means), approvals for an admin (limit in whole
   rupees with separators as you type, empty means no limit; own entries post
-  or not), sign-in (uses the office login; temporary password with "Make one
-  for me", show and copy). Generated passwords avoid 0, O, 1, l and I
+  or not), what they may do for staff ("Can see company balances", off for a
+  new person; "Can post their own entries", and when on a posting limit in
+  rupees, empty for no limit, with a note recommending one), sign-in (uses
+  the office login; temporary password with "Make one for me", show and
+  copy). Generated passwords avoid 0, O, 1, l and I. Decisions 070 and 071
 - Nobody is deleted, so every entry keeps the name of who made it
+
+## Balances hidden
+
+A staff member the owner has not allowed to see company balances (decision
+070) sees a lock and "Hidden" wherever a balance would be: each account on
+Accounts, the total, and "Holds" on the entry form. The dashboard shows one
+card, "Balances are hidden for your login", in place of cash held and the
+month's in and out, and keeps the counts of entries waiting and flags.
+Accounts carries one line saying the accounts can still be chosen on an
+entry. Each says the owner can change it under Settings, People.
+
+## Posting your own entries with a limit
+
+When the owner lets a staff member post their own entries with a limit, the
+review step shows "Save and post" and, under it, "You post your own entries
+up to PKR 10,000.00. A larger one is sent for approval." A larger one is
+sent for approval and the confirmation says so: "Above your posting limit,
+so it was sent for approval." Decision 071.
 
 ## Moving money and the opening balances
 

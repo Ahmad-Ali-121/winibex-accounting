@@ -18,6 +18,8 @@ function publicUser(user) {
     mustChangePassword: Boolean(user.must_change_password),
     approvalLimit: user.approval_limit === null ? null : Number(user.approval_limit),
     autoApproveOwn: Boolean(user.auto_approve_own),
+    // The owner and admins always see balances. Decision 070.
+    canSeeBalances: user.role === 'owner' || user.role === 'admin' || Boolean(user.can_see_balances),
   };
 }
 
@@ -128,7 +130,7 @@ export async function logout({ refreshToken }) {
  * caller's own session is left alone so they are not logged out of the change
  * they just made.
  */
-export async function changePassword({ userId, currentPassword, newPassword, ip = null }) {
+export async function changePassword({ userId, currentPassword, newPassword, ip: _ip = null }) {
   const user = await repo.findUserById(userId);
   if (!user) throw unauthorized(ErrorCode.NOT_AUTHENTICATED, 'Sign in to continue.');
 

@@ -16,7 +16,7 @@ import { writeAudit, AuditAction } from '../../core/audit.js';
 import { AppError, ErrorCode, badRequest, forbidden, notFound } from '../../core/errors.js';
 import { MoneyError, addMinor, reconcileAmount, pkrFromForeign } from '../../core/money.js';
 import { buildJournalLines, buildManualLines, reverseJournalLines, LedgerCode } from './posting.js';
-import { collectBlocking, collectWarnings, collectFlags } from './validation.js';
+import { collectBlocking, collectWarnings, collectFlags, Blocked, Warning, formatPkr } from './validation.js';
 import { assertReceiptRules, receiptExpected } from '../attachments/service.js';
 import { assertCanWithholdFrom } from '../vendors/service.js';
 import { fromJsonColumn } from '../../core/json.js';
@@ -428,7 +428,11 @@ export async function reject({ user, id, reason, ip = null }) {
 
 // Approving is posting. There is no separate step, because an approved entry
 // that is not yet in the book would be a third state nobody can see.
-export async function approveWithin(connection, { user, id, ip = null }) {
+//
+// [fundsCheck] is given when a person approves from the app, days after the
+// entry may have been made. Other features that create and post in one go
+// have just validated the money, so they leave it out.
+export async function approveWithin(connection, { user, id, ip = null, fundsCheck = null }) {
   const row = await repo.lockById(connection, id);
   if (!row) throw notFound('That entry does not exist.');
   if (row.status !== 'pending' && row.status !== 'draft') {
@@ -436,16 +440,61 @@ export async function approveWithin(connection, { user, id, ip = null }) {
   }
 
   assertCanApprove(user, row);
+  if (fundsCheck) await assertFundsAtApproval(connection, { row, user, acknowledged: fundsCheck.acknowledged ?? [] });
   const method = approvalMethodFor(user, row);
   const selfApproval = await sharesOwnerLogin(connection, user, row);
 
   return post(connection, { row, user, ip, approvalMethod: method, possibleSelfApproval: selfApproval });
 }
 
-export async function approve({ user, id, ip = null }) {
+export async function approve({ user, id, ip = null, acknowledged = [] }) {
   const result = await withTransaction((connection) =>
-    approveWithin(connection, { user, id, ip }));
+    approveWithin(connection, { user, id, ip, fundsCheck: { acknowledged } }));
   return result;
+}
+
+// The money is checked when an entry is made, but it may be approved days
+// later, after the account has been spent from. So it is checked again here.
+// Office cash and petty cash cannot go below zero: approval is refused, with
+// what the account holds now. A bank can be overdrawn in real life, so the
+// approver is told and may go ahead; their confirmation is kept on the entry
+// like any other confirmed warning. If the bank was already going below zero
+// when the entry was made, that was confirmed then and is on the entry, so it
+// is not asked twice. Decision 070, found by Ahmad.
+async function assertFundsAtApproval(connection, { row, user, acknowledged }) {
+  if (row.direction !== 'out' || !row.account_id || row.entry_type !== 'normal' || row.transfer_group_id) return;
+
+  const account = await repo.accountCoaId(connection, row.account_id);
+  if (!account) return;
+  const settings = await repo.readSettings(connection);
+  const amount = Number(row.amount);
+  const balance = await repo.ledgerBalance(connection, account.coa_id, { historyMerged: settings.historyMerged });
+  if (balance - amount >= 0) return;
+
+  if (account.type === 'cash' || account.type === 'petty_cash') {
+    throw new AppError(
+      400,
+      Blocked.CASH_BELOW_ZERO,
+      `${account.name} holds ${formatPkr(balance)} now, and this entry takes ${formatPkr(amount)}. `
+        + 'Top it up, or change the entry, before approving.',
+    );
+  }
+
+  if (account.type === 'bank') {
+    const warning = {
+      code: Warning.BANK_BELOW_ZERO,
+      message: `Approving takes ${account.name} below zero. It holds ${formatPkr(balance)} now.`,
+    };
+    if (await repo.hasFlag(connection, Number(row.id), Warning.BANK_BELOW_ZERO)) return;
+    if (!acknowledged.includes(Warning.BANK_BELOW_ZERO)) {
+      throw new AppError(409, ErrorCode.VALIDATION_WARNINGS, 'Check this before approving.', {
+        details: { warnings: [warning] },
+      });
+    }
+    await repo.insertFlags(connection, Number(row.id), [
+      { ...warning, severity: 'warning', acknowledgedBy: user.id },
+    ]);
+  }
 }
 
 // --- the posting itself -----------------------------------------------------
@@ -707,14 +756,27 @@ async function reverseOne(connection, { user, row, reason, ip }) {
 // --- permissions ------------------------------------------------------------
 
 function assertCanApprove(user, row) {
+  const isOwnEntry = Number(row.created_by) === Number(user.id);
+
   if (!POSTABLE_BY.has(user.role)) {
-    throw forbidden('Only the owner or an admin can approve an entry.');
+    // A staff member the owner lets post their own entries, up to their limit
+    // or with none. Never anyone else's. Decision 070.
+    if (!(user.role === 'staff' && isOwnEntry && user.autoApproveOwn)) {
+      throw forbidden('Only the owner or an admin can approve an entry.');
+    }
+    if (user.approvalLimit !== null && user.approvalLimit !== undefined && Number(row.amount) > Number(user.approvalLimit)) {
+      throw new AppError(
+        403,
+        ErrorCode.APPROVAL_LIMIT_EXCEEDED,
+        `You may post your own entries up to ${formatPkr(Number(user.approvalLimit))}. Send this one for approval.`,
+      );
+    }
+    return;
   }
 
   // Nobody approves their own entry under the same login. The owner login and
   // admins with auto_approve_own post their own entries directly instead,
   // which is recorded as approval_method = auto rather than hidden.
-  const isOwnEntry = Number(row.created_by) === Number(user.id);
   if (isOwnEntry && !(user.role === 'owner' || user.autoApproveOwn)) {
     throw forbidden('Someone else has to approve an entry you created.');
   }

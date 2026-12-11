@@ -6,7 +6,7 @@ import '../../../core/api/error_message.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/date_field.dart';
-import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/hidden_amount.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../accounts/domain/account.dart';
@@ -30,11 +30,22 @@ export 'widgets/money_field.dart' show parseMinorUnits;
 /// and the conditional fields appear only when they apply, so a PKR entry
 /// never shows an exchange rate box.
 class EntryScreen extends ConsumerStatefulWidget {
-  const EntryScreen({super.key, this.canPost = false, this.editId, this.onEditDone});
+  const EntryScreen({
+    super.key,
+    this.canPost = false,
+    this.postLimit,
+    this.editId,
+    this.onEditDone,
+  });
 
   /// Whether this person may post rather than submit for approval. The server
   /// decides for real; this only changes what the button says.
   final bool canPost;
+
+  /// The biggest own entry this person may post, in paisa, or null for none.
+  /// Shown under the button so a larger entry going for approval is no
+  /// surprise. Decision 070.
+  final int? postLimit;
 
   /// A draft on the server to open and fix, rather than a new entry.
   /// Decision 067.
@@ -101,11 +112,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
             ref.read(entrySaveProvider.notifier).dismiss();
           }
 
-        case SaveSucceeded(:final posted):
+        case SaveSucceeded(:final posted, :final overLimit):
           if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(posted ? l10n.entrySavedPosted : l10n.entrySavedPending)),
-          );
+          final message = overLimit
+              ? l10n.entrySavedOverLimit
+              : posted
+                  ? l10n.entrySavedPosted
+                  : l10n.entrySavedPending;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
           // Start the next entry from nothing, with a new idempotency key. The
           // form used to stay filled in with the old key, so changing one
@@ -154,7 +168,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
               3 => const _CategoryStep(),
               4 => const TaxesStep(),
               5 => const _ReceiptStep(),
-              _ => _ReviewStep(canPost: widget.canPost),
+              _ => _ReviewStep(canPost: widget.canPost, postLimit: widget.postLimit),
             },
             const SizedBox(height: AppSpacing.xl),
             _Navigation(
@@ -405,7 +419,7 @@ class _AccountSubtitle extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(width: AppSpacing.xs),
-        MoneyText(account.balance, size: 12.5, weight: FontWeight.w400, muted: true),
+        BalanceText(account.balance, size: 12.5, weight: FontWeight.w400, muted: true),
       ],
     );
   }
@@ -514,9 +528,10 @@ class _ReceiptStep extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 
 class _ReviewStep extends ConsumerWidget {
-  const _ReviewStep({required this.canPost});
+  const _ReviewStep({required this.canPost, this.postLimit});
 
   final bool canPost;
+  final int? postLimit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -546,6 +561,13 @@ class _ReviewStep extends ConsumerWidget {
               : () => ref.read(entrySaveProvider.notifier).save(canPost: canPost),
           child: Text(canPost ? l10n.actionSaveAndPost : l10n.actionSubmitForApproval),
         ),
+        if (canPost && postLimit != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l10n.entryPostLimitNote(Money.pkr(postLimit!).format(withCurrency: true)),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
       ],
     );
   }

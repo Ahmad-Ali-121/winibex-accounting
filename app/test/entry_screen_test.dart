@@ -105,6 +105,12 @@ class _FakeTransactionsRepository extends TransactionsRepository {
   /// The id of every approve, in order.
   final List<int> approvedIds = [];
 
+  /// The id of every submit, in order.
+  final List<int> submittedIds = [];
+
+  /// What each approve acknowledged, in order. Decision 070.
+  final List<List<String>> approveAcknowledged = [];
+
   /// The idempotency key of every create, in order.
   final List<String> createdKeys = [];
 
@@ -241,9 +247,10 @@ class _FakeTransactionsRepository extends TransactionsRepository {
   }
 
   @override
-  Future<void> approve(int id, String idempotencyKey) async {
+  Future<void> approve(int id, String idempotencyKey, {List<String> acknowledged = const []}) async {
     approveCalls += 1;
     approvedIds.add(id);
+    approveAcknowledged.add(acknowledged);
     final failure = approveFails;
     if (failure != null) {
       approveFails = null;
@@ -252,13 +259,14 @@ class _FakeTransactionsRepository extends TransactionsRepository {
   }
 
   @override
-  Future<void> submit(int id) async {}
+  Future<void> submit(int id) async => submittedIds.add(id);
 }
 
 Future<void> _pump(
   WidgetTester tester, {
   required _FakeTransactionsRepository transactions,
   bool canPost = true,
+  int? postLimit,
 }) async {
   // Tall enough that the tax step, with its lines, fits without scrolling.
   tester.view.physicalSize = const Size(1000, 2400);
@@ -280,7 +288,7 @@ Future<void> _pump(
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: EntryScreen(canPost: canPost)),
+        home: Scaffold(body: EntryScreen(canPost: canPost, postLimit: postLimit)),
       ),
     ),
   );
@@ -457,6 +465,74 @@ void main() {
 
     expect(find.text('Submit for approval'), findsOneWidget);
     expect(find.text('Save and post'), findsNothing);
+  });
+
+  // -------------------------------------------------------------------------
+  // Decision 070: a staff member who posts their own entries, with a limit
+  // -------------------------------------------------------------------------
+
+  testWidgets('a posting limit is shown under the button', (tester) async {
+    await _pump(tester, transactions: _FakeTransactionsRepository(), postLimit: 1000000);
+    await _fillIn(tester);
+
+    expect(find.text('Save and post'), findsOneWidget);
+    expect(find.textContaining('PKR 10,000'), findsOneWidget);
+  });
+
+  testWidgets('no limit, no note', (tester) async {
+    await _pump(tester, transactions: _FakeTransactionsRepository());
+    await _fillIn(tester);
+    final l10n = AppLocalizations.of(tester.element(find.byType(EntryScreen)));
+
+    expect(find.text(l10n.entryPostLimitNote('PKR 10,000.00')), findsNothing);
+    expect(find.textContaining('A larger one is sent for approval'), findsNothing);
+  });
+
+  testWidgets('above the posting limit, the entry is sent for approval instead', (tester) async {
+    final repository = _FakeTransactionsRepository(
+      approveFails: const ApiException(
+        code: 'APPROVAL_LIMIT_EXCEEDED',
+        message: 'You may post your own entries up to PKR 1,000. Send this one for approval.',
+        status: 403,
+      ),
+    );
+    await _pump(tester, transactions: repository, postLimit: 100000);
+    await _fillIn(tester);
+    final l10n = AppLocalizations.of(tester.element(find.byType(EntryScreen)));
+
+    await tester.tap(find.text('Save and post'));
+    await tester.pumpAndSettle();
+
+    expect(repository.approvedIds, [42]);
+    expect(repository.submittedIds, [42], reason: 'the same draft goes for approval, not a stray one');
+    expect(find.text(l10n.entrySavedOverLimit), findsOneWidget);
+  });
+
+  testWidgets('warnings confirmed on the form go with the posting too', (tester) async {
+    final repository = _FakeTransactionsRepository(
+      approveFails: const ApiException(
+        code: 'VALIDATION_WARNINGS',
+        message: 'Check this before approving.',
+        status: 409,
+        details: {
+          'warnings': [
+            {'code': 'BANK_BELOW_ZERO', 'message': 'Approving takes Winibex bank below zero.'},
+          ],
+        },
+      ),
+    );
+    await _pump(tester, transactions: repository);
+    await _fillIn(tester);
+
+    await tester.tap(find.text('Save and post'));
+    await tester.pumpAndSettle();
+    expect(find.text('Approving takes Winibex bank below zero.'), findsOneWidget);
+
+    await tester.tap(find.text('Save anyway'));
+    await tester.pumpAndSettle();
+
+    expect(repository.approveAcknowledged.last, contains('BANK_BELOW_ZERO'));
+    expect(find.text('Saved and posted.'), findsOneWidget);
   });
 
   testWidgets('warnings are shown with what they matched, not just a code', (tester) async {

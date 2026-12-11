@@ -25,6 +25,9 @@ class DashboardRepository {
   }
 }
 
+/// The money figures are null when the server hides them from this login: a
+/// staff member the owner has not allowed to see balances. The counts are
+/// always there. Decision 070.
 class DashboardSummary {
   const DashboardSummary({
     required this.cashHeld,
@@ -34,23 +37,29 @@ class DashboardSummary {
     required this.pendingCount,
     required this.openFlagCount,
     required this.historyMerged,
+    this.balancesHidden = false,
   });
 
   factory DashboardSummary.fromJson(Map<String, dynamic> json) => DashboardSummary(
-        cashHeld: Money.fromJson(json['cashHeld'] as Map<String, dynamic>),
-        monthIn: Money.fromJson(json['monthIn'] as Map<String, dynamic>),
-        monthOut: Money.fromJson(json['monthOut'] as Map<String, dynamic>),
-        monthNet: Money.fromJson(json['monthNet'] as Map<String, dynamic>),
+        cashHeld: _money(json['cashHeld']),
+        monthIn: _money(json['monthIn']),
+        monthOut: _money(json['monthOut']),
+        monthNet: _money(json['monthNet']),
         pendingCount: json['pendingCount'] as int? ?? 0,
         openFlagCount: json['openFlagCount'] as int? ?? 0,
         historyMerged: json['historyMerged'] as bool? ?? false,
+        balancesHidden: json['balancesHidden'] as bool? ?? false,
       );
 
-  final Money cashHeld;
-  final Money monthIn;
-  final Money monthOut;
-  final Money monthNet;
+  static Money? _money(Object? value) =>
+      value == null ? null : Money.fromJson(value as Map<String, dynamic>);
+
+  final Money? cashHeld;
+  final Money? monthIn;
+  final Money? monthOut;
+  final Money? monthNet;
   final int pendingCount;
   final int openFlagCount;
   final bool historyMerged;
+  final bool balancesHidden;
 }

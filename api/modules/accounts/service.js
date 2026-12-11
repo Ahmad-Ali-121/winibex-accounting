@@ -5,7 +5,7 @@
 // to calculate a balance will eventually disagree.
 
 import { getPool } from '../../core/db.js';
-import { notFound } from '../../core/errors.js';
+import { forbidden, notFound } from '../../core/errors.js';
 import { money } from '../../core/money.js';
 import { businessToday, monthStart as firstOfMonth, nextMonthStart } from '../../core/dates.js';
 import * as repo from './repository.js';
@@ -26,7 +26,7 @@ function balanceOf(row) {
   return row.normal_balance === 'debit' ? netDebit : -netDebit;
 }
 
-function present(row) {
+function present(row, { hideBalances = false } = {}) {
   return {
     id: Number(row.id),
     name: row.name,
@@ -40,28 +40,31 @@ function present(row) {
       name: row.coa_name,
       normalBalance: row.normal_balance,
     },
-    balance: money(balanceOf(row), BASE_CURRENCY),
+    balance: hideBalances ? null : money(balanceOf(row), BASE_CURRENCY),
   };
 }
 
-export async function listAccounts({ includeInactive = false } = {}) {
+// Staff without the right to see balances get the accounts, so the entry form
+// can offer them, but not the money in them. Decision 070.
+const HIDDEN = 'Balances are hidden for your login. The owner can change this under Settings, People.';
+
+export async function listAccounts({ includeInactive = false, hideBalances = false } = {}) {
   const pool = getPool();
   const historyMerged = await isHistoryMerged(pool);
   const rows = await repo.listWithBalances(pool, { historyMerged });
 
-  const accounts = rows
-    .filter((row) => includeInactive || row.is_active)
-    .map(present);
+  const shown = rows.filter((row) => includeInactive || row.is_active);
 
   // Cash the company actually holds. Pass-through accounts are included
   // because the money in them is the company's, sitting in someone's personal
   // account in transit.
-  const total = accounts.reduce((sum, account) => sum + account.balance.minor, 0);
+  const total = shown.reduce((sum, row) => sum + balanceOf(row), 0);
 
   return {
-    accounts,
-    total: money(total, BASE_CURRENCY),
+    accounts: shown.map((row) => present(row, { hideBalances })),
+    total: hideBalances ? null : money(total, BASE_CURRENCY),
     historyMerged,
+    balancesHidden: hideBalances,
   };
 }
 
@@ -70,7 +73,8 @@ export async function listAccounts({ includeInactive = false } = {}) {
 // An imprest float is a fixed amount of cash the office is meant to hold. When
 // it drops below that, the difference is what should be drawn to restore it.
 // The float is a setting, not a constant, so it can change without a release.
-export async function pettyCashStatus() {
+export async function pettyCashStatus({ hideBalances = false } = {}) {
+  if (hideBalances) throw forbidden(HIDDEN);
   const pool = getPool();
 
   const [rows] = await pool.query(
@@ -82,7 +86,7 @@ export async function pettyCashStatus() {
 
   const historyMerged = await isHistoryMerged(pool);
   const all = await repo.listWithBalances(pool, { historyMerged });
-  const petty = all.filter((row) => row.type === 'petty_cash').map(present);
+  const petty = all.filter((row) => row.type === 'petty_cash').map((row) => present(row));
 
   return {
     imprest: imprest === null ? null : money(imprest, BASE_CURRENCY),
@@ -97,15 +101,15 @@ export async function pettyCashStatus() {
   };
 }
 
-export async function getAccount(id) {
+export async function getAccount(id, { hideBalances = false } = {}) {
   const pool = getPool();
   const historyMerged = await isHistoryMerged(pool);
   const row = await repo.findWithBalance(pool, id, { historyMerged });
   if (!row) throw notFound('That account does not exist.');
-  return present(row);
+  return present(row, { hideBalances });
 }
 
-export async function dashboard() {
+export async function dashboard({ hideBalances = false } = {}) {
   const pool = getPool();
   const historyMerged = await isHistoryMerged(pool);
 
@@ -117,14 +121,16 @@ export async function dashboard() {
 
   const totals = await repo.dashboardTotals(pool, { historyMerged, monthStart, monthEnd });
 
+  const figure = (minor) => (hideBalances ? null : money(minor, BASE_CURRENCY));
   return {
-    cashHeld: money(totals.cashNet, BASE_CURRENCY),
-    monthIn: money(totals.moneyIn, BASE_CURRENCY),
-    monthOut: money(totals.moneyOut, BASE_CURRENCY),
-    monthNet: money(totals.moneyIn - totals.moneyOut, BASE_CURRENCY),
+    cashHeld: figure(totals.cashNet),
+    monthIn: figure(totals.moneyIn),
+    monthOut: figure(totals.moneyOut),
+    monthNet: figure(totals.moneyIn - totals.moneyOut),
     pendingCount: totals.pendingCount,
     openFlagCount: totals.openFlagCount,
     historyMerged,
+    balancesHidden: hideBalances,
   };
 }
 

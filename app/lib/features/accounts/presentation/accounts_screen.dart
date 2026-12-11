@@ -5,7 +5,7 @@ import '../../../core/money/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_panel.dart';
-import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/hidden_amount.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../money/presentation/widgets/money_actions_panel.dart';
 import '../application/accounts_providers.dart';
@@ -75,7 +75,10 @@ class _AccountsBody extends StatelessWidget {
             // While history is unmerged, these balances deliberately exclude
             // everything before 1 July 2026. Saying so beats someone deciding
             // the numbers look wrong.
-            if (!summary.historyMerged) ...[
+            if (summary.balancesHidden) ...[
+              const SizedBox(height: AppSpacing.lg),
+              _Notice(text: l10n.accountsBalancesHidden),
+            ] else if (!summary.historyMerged) ...[
               const SizedBox(height: AppSpacing.lg),
               _Notice(text: l10n.accountsHistoryNotMerged),
             ],
@@ -204,7 +207,7 @@ class _AccountRow extends StatelessWidget {
             flex: 3,
             child: Align(
               alignment: Alignment.centerRight,
-              child: MoneyText(account.balance),
+              child: BalanceText(account.balance),
             ),
           ),
         ],
@@ -216,7 +219,7 @@ class _AccountRow extends StatelessWidget {
 class _TotalRow extends StatelessWidget {
   const _TotalRow({required this.total, required this.label});
 
-  final Money total;
+  final Money? total;
   final String label;
 
   @override
@@ -240,7 +243,7 @@ class _TotalRow extends StatelessWidget {
             flex: 3,
             child: Align(
               alignment: Alignment.centerRight,
-              child: MoneyText(total, size: 15, weight: FontWeight.w600, withCurrency: true),
+              child: BalanceText(total, size: 15, weight: FontWeight.w600, withCurrency: true),
             ),
           ),
         ],

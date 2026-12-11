@@ -180,7 +180,7 @@ final class EntrySaveProvider
   }
 }
 
-String _$entrySaveHash() => r'f6d511fbed8bc69c84122ac4727030f5d5dacef7';
+String _$entrySaveHash() => r'e579ffd14989951c7b9f3e9bac84a12625e48375';
 
 /// Saving, as its own notifier.
 ///

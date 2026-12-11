@@ -67,6 +67,10 @@ class _MemberDialogState extends State<MemberDialog> {
   late bool _postsOwn = widget.existing?.autoApproveOwn ?? false;
   late bool _sharesLogin = widget.existing?.sharesOwnerLogin ?? false;
 
+  // A new staff member starts without balances, like the database default;
+  // the owner switches it on for someone who needs it. Decision 070.
+  late bool _seesBalances = widget.existing?.canSeeBalances ?? false;
+
   bool get _adding => widget.existing == null;
 
   @override
@@ -87,9 +91,14 @@ class _MemberDialogState extends State<MemberDialog> {
         role: _role,
         email: _adding ? _email.text.trim() : null,
         temporaryPassword: _adding ? _password.text : null,
-        approvalLimit: _role == 'admin' && rupees != null && rupees > 0 ? Money.pkr(rupees * 100) : null,
-        autoApproveOwn: _role == 'admin' && _postsOwn,
+        // An admin's limit is what they may approve. A staff member's is the
+        // biggest own entry they may post, so it means nothing without that.
+        approvalLimit: (_role == 'admin' || _postsOwn) && rupees != null && rupees > 0
+            ? Money.pkr(rupees * 100)
+            : null,
+        autoApproveOwn: _postsOwn,
         sharesOwnerLogin: _sharesLogin,
+        canSeeBalances: _role == 'admin' || _seesBalances,
       ),
     );
   }
@@ -183,6 +192,39 @@ class _MemberDialogState extends State<MemberDialog> {
                     value: _postsOwn,
                     onChanged: (value) => setState(() => _postsOwn = value),
                   ),
+                ],
+                if (_role == 'staff') ...[
+                  _Section(l10n.dialogSectionPermissions),
+                  _SwitchRow(
+                    icon: Icons.visibility_outlined,
+                    title: l10n.fieldSeesBalances,
+                    text: l10n.hintSeesBalances,
+                    value: _seesBalances,
+                    onChanged: (value) => setState(() => _seesBalances = value),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _SwitchRow(
+                    icon: Icons.bolt_outlined,
+                    title: l10n.fieldPostsOwn,
+                    text: l10n.hintStaffPostsOwn,
+                    value: _postsOwn,
+                    onChanged: (value) => setState(() => _postsOwn = value),
+                  ),
+                  if (_postsOwn) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _limit,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [RupeesInputFormatter()],
+                      decoration: InputDecoration(
+                        labelText: l10n.fieldPostingLimit,
+                        prefixText: '${l10n.currencyCodePkr} ',
+                        hintText: l10n.hintNoLimit,
+                        helperText: l10n.hintPostingLimit,
+                        helperMaxLines: 4,
+                      ),
+                    ),
+                  ],
                 ],
                 _Section(l10n.dialogSectionSignIn),
                 _SwitchRow(

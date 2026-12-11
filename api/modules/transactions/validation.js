@@ -434,7 +434,7 @@ function formatPaisa(minor) {
 // outright, which turned the unusual-amount warning into a 500. The fraction is
 // dropped before rounding to whole rupees: it cannot change the rupee figure
 // by more than one paisa. D14.
-function formatPkr(minor) {
+export function formatPkr(minor) {
   const whole = BigInt(Math.trunc(Number(minor)));
   const rupees = divideRounded(whole, 100n);
   return `PKR ${Number(rupees).toLocaleString('en-PK')}`;

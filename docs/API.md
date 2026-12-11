@@ -4,7 +4,7 @@ Node, Express, MariaDB. REST over JSON. Base path `/api/v1`.
 
 Status: Phase 0 and Phase 1 endpoints built and tested. 463 API tests: 460
 pass and 3 skip, the argon2 tests, until that package is installed. Updated
-2026-10-29 for batch G (decision 069).
+2026-10-29 for batch H (decisions 070 and 071): 480 tests, 477 pass.
 
 ## Conventions
 
@@ -119,7 +119,7 @@ api/
 | POST | /auth/login | |
 | POST | /auth/refresh | rotates the refresh token |
 | POST | /auth/logout | |
-| GET | /me | current user and permissions |
+| GET | /me | current user and permissions. Like the login answer, the user carries `approvalLimit`, `autoApproveOwn` and `canSeeBalances`, which is always true for the owner and admins. Decision 070 |
 | GET | /health | |
 
 ### Phase 1
@@ -128,9 +128,9 @@ Built. Every path below exists and is covered by tests.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | /auth/change-password | old and new password. Clears must_change_password |
-| GET | /accounts | with balances computed from posted and reversed journal lines |
-| GET | /accounts/petty-cash | imprest float, shortfall and suggested top-up |
-| GET | /accounts/:id | |
+| GET | /accounts | with balances computed from posted and reversed journal lines. For staff without `can_see_balances`, every `balance` and the `total` are null and `balancesHidden` is true; the accounts are still listed. Decision 070 |
+| GET | /accounts/petty-cash | imprest float, shortfall and suggested top-up. 403 for staff without `can_see_balances` |
+| GET | /accounts/:id | `{ account }`. Its `balance` is null for staff without `can_see_balances` |
 | POST | /transactions | create a draft. Needs `Idempotency-Key` |
 | PATCH | /transactions/:id | edit a draft. Tax and charge lines are replaced, not patched |
 
@@ -140,7 +140,7 @@ platform_fee 5400, other 8100. A given `coaId` must be an active expense
 account, or the request is refused with `field: "charges"`. The same applies
 to `POST /transactions` and `/transactions/preview`. Decision 064.
 | POST | /transactions/:id/submit | draft to pending |
-| POST | /transactions/:id/approve | posts it: allocates the journal number, writes the lines |
+| POST | /transactions/:id/approve | posts it: allocates the journal number, writes the lines. Body optional: `{ "acknowledged_warnings": ["BANK_BELOW_ZERO"] }`. The money is checked again first, on normal money out on an account: office cash or petty cash going below zero is refused with 400 `CASH_BELOW_ZERO`, saying what it holds now and what the entry takes; a bank going below zero answers 409 `VALIDATION_WARNINGS` unless acknowledged, or already confirmed when the entry was made. A staff member may post their own entry only when the owner allows it, up to their limit; above it, 403 `APPROVAL_LIMIT_EXCEEDED`. Decisions 070 and 071 |
 | POST | /transactions/:id/reject | reason required |
 | POST | /transactions/:id/reopen | back to a draft. A submitted entry, by the person who sent it only; a rejected one, by its maker or the owner or an admin. 409 for a draft or a posted entry. The rejection reason stays on the row. No idempotency key. Decision 067 |
 | POST | /transactions/:id/reverse | reason required, once only. A transfer leg reverses the whole transfer, both legs, and the answer lists them in `legs`. Refused with 409 for a reversal, and for the opening entry, which only the history merge reverses. Decision 065 |
@@ -179,10 +179,10 @@ to `POST /transactions` and `/transactions/preview`. Decision 064.
 | GET | /categories | grouped by main head, control accounts excluded |
 | GET | /users | thin list for the people picker: id, name, role. Switched-off people are left out |
 | GET | /people | owner only. Everyone who can sign in, with role, approval limit, posts own, uses the office login, switched off, must set a new password. Never a password or hash. Decision 063 |
-| POST | /people | owner only. Body: name, email, role (`admin` or `staff`), temporaryPassword (10 or more), optional approvalLimit (money or null), autoApproveOwn, sharesOwnerLogin. 201 with `person`. The new person must set their own password at first sign-in. A staff member is saved with no limit and no auto-post. 409 `ALREADY_EXISTS` for an email already used |
-| PATCH | /people/:id | owner only. Any of name, role, approvalLimit, autoApproveOwn, sharesOwnerLogin, isActive. Switching off signs them out everywhere. The owner row is refused with 409. Audited as `permission_change` |
+| POST | /people | owner only. Body: name, email, role (`admin` or `staff`), temporaryPassword (10 or more), optional approvalLimit (money or null), autoApproveOwn, sharesOwnerLogin, canSeeBalances. 201 with `person`, which carries `canSeeBalances`. The new person must set their own password at first sign-in. A staff member keeps a limit only with autoApproveOwn; without it the limit is dropped. An admin always sees balances. 409 `ALREADY_EXISTS` for an email already used. Decision 070 |
+| PATCH | /people/:id | owner only. Any of name, role, approvalLimit, autoApproveOwn, sharesOwnerLogin, canSeeBalances, isActive. Changing the role clears the limit and own posting unless they are given too. Switching off signs them out everywhere. The owner row is refused with 409. Audited as `permission_change` |
 | POST | /people/:id/reset-password | owner only. Body `{ "temporaryPassword": "..." }`. Signs them out everywhere and forces a new password at next sign-in. Not for the owner row |
-| GET | /dashboard | cash held, money in and out this month, pending count, open flag count. In and out count only money that entered or left a company account: a transfer counts only its fee, a reversal cancels its original on the same side, a cost paid personally is left out. Decision 057 |
+| GET | /dashboard | cash held, money in and out this month, pending count, open flag count. For staff without `can_see_balances`, `cashHeld`, `monthIn`, `monthOut` and `monthNet` are null and `balancesHidden` is true; the counts stay. Decision 070. In and out count only money that entered or left a company account: a transfer counts only its fee, a reversal cancels its original on the same side, a cost paid personally is left out. Decision 057 |
 | GET | /history/merge-check | difference per account between history and the opening entry |
 | POST | /history/merge | owner only. Refused while any difference remains |
 | GET | /ledger-codes | owner only. The whole chart of accounts in code order, headings included: id, code, name, type, normalBalance, parentId, isHeader, isSystem, isActive, onEntryForm, and the categories that point at each code. Decision 068 |
@@ -212,7 +212,7 @@ Stable, and each maps one to one to an `err` key in `app_en.arb`.
 | ENTRY_NOT_EDITABLE | 409 | only a draft can be changed |
 | INVALID_STATUS | 409 | that move is not allowed from the current status |
 | ALREADY_REVERSED | 409 | an entry is reversed once |
-| APPROVAL_LIMIT_EXCEEDED | 403 | above this admin's limit |
+| APPROVAL_LIMIT_EXCEEDED | 403 | above this admin's approval limit, or above a staff member's limit for posting their own entries. The app then sends the entry for approval. Decision 071 |
 | REIMBURSEMENT_EXCEEDS_OWED | 400 | more than the company owes that person |
 | MISSING_VENDOR_TAX_ID | 400 | a tax Winibex withholds with no vendor chosen, or a vendor with no NTN or CNIC, so the deduction cannot be reported. Checked at create and edit. Decision 062 |
 | TRANSFER_SAME_ACCOUNT | 400 | a transfer needs two different accounts |
@@ -223,7 +223,7 @@ Stable, and each maps one to one to an `err` key in `app_en.arb`.
 | IDEMPOTENCY_KEY_REUSED | 409 | that key was already used by another person, on another address, or with different content |
 | UNSUPPORTED_FILE | 400 | a receipt that is not an image or a PDF |
 | FILE_TOO_LARGE | 400 | over the upload size limit |
-| CASH_BELOW_ZERO, FUTURE_DATE, INACTIVE_ACCOUNT, INACTIVE_CATEGORY, BEFORE_OPENING_DATE, HISTORICAL_AFTER_GO_LIVE, LIVE_BEFORE_GO_LIVE, OPENING_WRONG_DATE | 400 | blocking validation |
+| CASH_BELOW_ZERO, FUTURE_DATE, INACTIVE_ACCOUNT, INACTIVE_CATEGORY, BEFORE_OPENING_DATE, HISTORICAL_AFTER_GO_LIVE, LIVE_BEFORE_GO_LIVE, OPENING_WRONG_DATE | 400 | blocking validation. `CASH_BELOW_ZERO` is checked again at approval |
 | TAX_UNKNOWN, TAX_INACTIVE, TAX_NOT_IN_EFFECT, TAX_WRONG_DIRECTION, TAX_LARGER_THAN_BASE | 400 | a tax line that does not fit its tax. The message names the tax. Decision 061 |
 | RATE_AMOUNT_MISMATCH | 400 | foreign amount x rate is more than PKR 1 from the rupees. The message gives the right figure. Decision 061 |
 

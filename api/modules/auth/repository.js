@@ -6,7 +6,7 @@ import { toSqlDateTime } from '../../core/tokens.js';
 
 const USER_COLUMNS = `
   id, name, email, password_hash, must_change_password, role,
-  approval_limit, auto_approve_own, shares_owner_login, is_active
+  approval_limit, auto_approve_own, shares_owner_login, is_active, can_see_balances
 `;
 
 export async function findUserByEmail(email) {

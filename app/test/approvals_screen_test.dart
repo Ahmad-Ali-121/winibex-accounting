@@ -48,7 +48,7 @@ Approval _approval({
 }
 
 class _FakeRepository extends TransactionsRepository {
-  _FakeRepository({List<Approval>? waiting, this.approveFails})
+  _FakeRepository({List<Approval>? waiting, this.approveFails, this.warnUnlessAcknowledged})
       : waiting = waiting ?? [_approval()],
         super(dio: Dio());
 
@@ -56,6 +56,13 @@ class _FakeRepository extends TransactionsRepository {
 
   /// What the server says when it refuses, such as an admin over their limit.
   final ApiException? approveFails;
+
+  /// A warning the server raises at approval until it is acknowledged, such
+  /// as a bank going below zero since the entry was made. Decision 070.
+  final ApiWarning? warnUnlessAcknowledged;
+
+  /// What each approve call acknowledged, in order.
+  final List<List<String>> acknowledgedCalls = [];
 
   int? approved;
   int? rejected;
@@ -65,9 +72,23 @@ class _FakeRepository extends TransactionsRepository {
   Future<List<Approval>> approvals() async => waiting;
 
   @override
-  Future<void> approve(int id, String idempotencyKey) async {
+  Future<void> approve(int id, String idempotencyKey, {List<String> acknowledged = const []}) async {
+    acknowledgedCalls.add(acknowledged);
     final failure = approveFails;
     if (failure != null) throw failure;
+    final warning = warnUnlessAcknowledged;
+    if (warning != null && !acknowledged.contains(warning.code)) {
+      throw ApiException(
+        code: 'VALIDATION_WARNINGS',
+        message: 'Check this before approving.',
+        status: 409,
+        details: {
+          'warnings': [
+            {'code': warning.code, 'message': warning.message},
+          ],
+        },
+      );
+    }
     approved = id;
   }
 
@@ -196,5 +217,64 @@ void main() {
     expect(find.text(reason), findsOneWidget);
     expect(repository.approved, isNull);
     expect(find.text('Office rent July'), findsOneWidget, reason: 'it is still waiting');
+  });
+
+  // Decision 070: the money is checked again at approval.
+  testWidgets('a bank going below zero is asked about, and approved once confirmed', (tester) async {
+    const message = 'Approving takes Winibex bank below zero. It holds PKR 2,000 now.';
+    final repository = _FakeRepository(
+      waiting: [_approval(id: 7)],
+      warnUnlessAcknowledged: const ApiWarning(code: 'BANK_BELOW_ZERO', message: message),
+    );
+    await _pump(tester, repository);
+    final l10n = _l10n(tester);
+
+    await tester.tap(find.text(l10n.actionApprove));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.warnTitle), findsOneWidget);
+    expect(find.text(message), findsOneWidget);
+    expect(repository.approved, isNull, reason: 'nothing posts before the approver confirms');
+
+    await tester.tap(find.text(l10n.actionSaveAnyway));
+    await tester.pumpAndSettle();
+
+    expect(repository.approved, 7);
+    expect(repository.acknowledgedCalls.last, ['BANK_BELOW_ZERO']);
+  });
+
+  testWidgets('going back from the bank warning approves nothing', (tester) async {
+    final repository = _FakeRepository(
+      waiting: [_approval(id: 7)],
+      warnUnlessAcknowledged: const ApiWarning(code: 'BANK_BELOW_ZERO', message: 'Below zero.'),
+    );
+    await _pump(tester, repository);
+    final l10n = _l10n(tester);
+
+    await tester.tap(find.text(l10n.actionApprove));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.actionGoBack));
+    await tester.pumpAndSettle();
+
+    expect(repository.approved, isNull);
+    expect(repository.acknowledgedCalls.length, 1);
+    expect(find.text('Office rent July'), findsOneWidget, reason: 'it is still waiting');
+  });
+
+  testWidgets('office cash that would go below zero is refused with what it holds', (tester) async {
+    const reason = 'Office cash holds PKR 2,000 now, and this entry takes PKR 8,000. '
+        'Top it up, or change the entry, before approving.';
+    final repository = _FakeRepository(
+      waiting: [_approval(id: 7)],
+      approveFails: const ApiException(code: 'CASH_BELOW_ZERO', message: reason, status: 400),
+    );
+    await _pump(tester, repository);
+
+    await tester.tap(find.text(_l10n(tester).actionApprove));
+    await tester.pumpAndSettle();
+
+    expect(find.text(reason), findsOneWidget);
+    expect(find.text(_l10n(tester).warnTitle), findsNothing, reason: 'a block is not a warning');
+    expect(repository.approved, isNull);
   });
 }

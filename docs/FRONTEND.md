@@ -71,6 +71,21 @@ navigation frame).
 picker entry. The approval limit is typed in whole rupees and sent as
 `Money.pkr(rupees * 100)`; empty sends null, no limit. Decision 063.
 
+For staff the dialog has a "What they may do" section: `canSeeBalances` (off
+for a new person) and `autoApproveOwn`, and when that is on, a posting limit
+typed the same way. `TeamMemberForm` sends `canSeeBalances` for staff only.
+Decisions 070 and 071.
+
+## Balances hidden
+
+`Account.balance`, `AccountsSummary.total` and the dashboard's money fields
+are nullable, and both summaries carry `balancesHidden`. A null is not zero:
+it means the server left the figure out for this login. Every balance on
+screen goes through `BalanceText` (`core/widgets/hidden_amount.dart`), which
+shows `MoneyText` or a lock and "Hidden". `AuthUser.canSeeBalances` is read
+from the login answer, true when missing, and only lets a screen say so; the
+server decides. Decision 070.
+
 The screen is split: `presentation/people_screen.dart` (header, groups, the
 two-column grid) and `presentation/widgets/` with `role_guide.dart` (role
 tiles and the who-can-do-what table), `member_card.dart` (the card, role
@@ -134,9 +149,21 @@ with the warnings, `SaveSucceeded`, or `SaveFailed` with the refusal.
   stays attached on the server; there is no way yet to remove one
 
 Whether the button reads "Save and post" or "Submit for approval" comes from
-`AuthUser.canPostOwnEntries`: the owner, or an admin with `autoApproveOwn`.
-Every other admin, and all staff, submit. It used to be "owner or admin",
-which offered posting to admins the server refuses. Defect D4.
+`AuthUser.canPostOwnEntries`: the owner, or an admin or staff member with
+`autoApproveOwn`. Everyone else submits. It used to be "owner or admin",
+which offered posting to admins the server refuses. Defect D4, decision 070.
+
+`EntryScreen(postLimit:)` comes from `AuthUser.ownPostingLimit` and is shown
+under the button. When posting is refused with `APPROVAL_LIMIT_EXCEEDED`,
+`EntrySave` submits the same draft instead and ends in
+`SaveSucceeded(overLimit: true)`; the app never compares the amount with the
+limit itself. Posting sends the draft's `acknowledgedWarnings`, so a warning
+raised at approval and confirmed on the form goes through. Decision 071.
+
+The approval inbox does the same for an approver: a 409 of warnings from
+`ApprovalActions.approve` opens the warnings dialog, and "Save anyway" sends
+the approval again with those codes. A refusal such as cash below zero is
+shown in the server's words.
 
 ## The tax and charges step
 
@@ -291,4 +318,6 @@ redesign, 108 with the tax and charges step and six currencies, 123 with
 moving money, paying back, reversing and the opening balances, 136 with
 vendors and cheques, 149 with fixing drafts and the taxes screen, 162 with
 ledger codes and find on this screen, 172 with the Settings home, headings,
-and import and export.
+and import and export, 188 with batch H: hidden balances, the staff
+switches and posting limit, an own entry above the limit sent for approval,
+and warnings at approval.

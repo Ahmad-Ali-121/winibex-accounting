@@ -284,12 +284,16 @@ class SaveNeedsConfirmation extends SaveOutcome {
 }
 
 class SaveSucceeded extends SaveOutcome {
-  const SaveSucceeded(this.transactionId, {required this.posted});
+  const SaveSucceeded(this.transactionId, {required this.posted, this.overLimit = false});
   final int transactionId;
 
   /// True when the person could approve it themselves and it is already in the
   /// book. False means it is waiting for someone else.
   final bool posted;
+
+  /// The person may post their own entries, but this one was above their
+  /// limit, so it was sent for approval instead. Decision 070.
+  final bool overLimit;
 }
 
 /// Saving, as its own notifier.
@@ -360,8 +364,26 @@ class EntrySave extends _$EntrySave {
         _sent = sent;
       }
 
+      // Above the person's own posting limit, the server refuses to post it.
+      // The entry is fine, it just needs someone else, so it is sent for
+      // approval rather than left as a stray draft. The app does not compare
+      // the amount itself: for a foreign entry only the server knows the
+      // rupee figure the limit applies to. Decision 070.
+      var posted = canPost;
+      var overLimit = false;
       if (canPost) {
-        await repository.approve(sent.id, newIdempotencyKey());
+        try {
+          await repository.approve(
+            sent.id,
+            newIdempotencyKey(),
+            acknowledged: draft.acknowledgedWarnings,
+          );
+        } on ApiException catch (error) {
+          if (error.code != 'APPROVAL_LIMIT_EXCEEDED') rethrow;
+          await repository.submit(sent.id);
+          posted = false;
+          overLimit = true;
+        }
       } else {
         await repository.submit(sent.id);
       }
@@ -371,7 +393,7 @@ class EntrySave extends _$EntrySave {
       // Balances changed, so ask for them again rather than adjusting
       // anything here. The server is the only thing that knows.
       ref.invalidate(accountsProvider);
-      state = SaveSucceeded(sent.id, posted: canPost);
+      state = SaveSucceeded(sent.id, posted: posted, overLimit: overLimit);
     } on ApiException catch (error) {
       if (!ref.mounted) return;
 

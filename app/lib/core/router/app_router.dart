@@ -186,8 +186,10 @@ class _NewEntry extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).value;
+    final canPost = user?.canPostOwnEntries ?? false;
     return EntryScreen(
-      canPost: user?.canPostOwnEntries ?? false,
+      canPost: canPost,
+      postLimit: canPost ? user?.ownPostingLimit : null,
       editId: editId,
       onEditDone: () => context.go(Routes.transactions),
     );

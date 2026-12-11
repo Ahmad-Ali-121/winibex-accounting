@@ -303,7 +303,7 @@ final class ApprovalActionsProvider
   }
 }
 
-String _$approvalActionsHash() => r'a0a8330ed5321fd0555309691e0f744ba2e809a0';
+String _$approvalActionsHash() => r'6ea73e186333e9adf5a7061003182a2dcebe35d6';
 
 /// Approving and rejecting.
 ///

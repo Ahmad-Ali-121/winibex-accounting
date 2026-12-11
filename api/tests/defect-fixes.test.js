@@ -77,7 +77,7 @@ function entry(overrides = {}) {
   };
 }
 
-async function create(body, token = tokens.owner) {
+function create(body, token = tokens.owner) {
   return api.post('/transactions', { token, headers: idempotencyKey(), body });
 }
 

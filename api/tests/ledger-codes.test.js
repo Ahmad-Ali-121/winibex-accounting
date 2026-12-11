@@ -296,7 +296,7 @@ test('069: a heading stays on while anything under it is on', async () => {
 const HEAD = ['Code (4 digits)', 'Name', 'Type (code or heading)', 'Sits under heading', 'Show on entry form', 'Switched on'];
 const EXAMPLE = ['e.g. 6960', 'e.g. Courier charges', 'e.g. code', 'e.g. 6000', 'e.g. yes', 'e.g. yes'];
 
-async function importCsv(rows, apply = false, token = tokens.owner) {
+function importCsv(rows, apply = false, token = tokens.owner) {
   return api.post('/ledger-codes/import', { token, body: { csv: toCsv([HEAD, EXAMPLE, ...rows]), apply } });
 }
 

@@ -44,8 +44,25 @@ class MemberCard extends StatelessWidget {
         StatusChip(icon: Icons.bolt_outlined, label: l10n.peoplePostsOwn, tone: ChipTone.neutral),
       if (member.isAdmin && !member.autoApproveOwn)
         StatusChip(icon: Icons.hourglass_empty, label: l10n.peopleOwnNeedApproval, tone: ChipTone.neutral),
-      if (!member.isOwner && !member.isAdmin)
+      if (member.isStaff && !member.autoApproveOwn)
         StatusChip(icon: Icons.hourglass_empty, label: l10n.peopleNeedsApproval, tone: ChipTone.neutral),
+      // Decision 070: a staff member the owner lets post their own entries.
+      if (member.isStaff && member.autoApproveOwn)
+        member.approvalLimit == null
+            ? StatusChip(icon: Icons.bolt_outlined, label: l10n.peoplePostsOwnAnyAmount, tone: ChipTone.pending)
+            : StatusChip(
+                icon: Icons.bolt_outlined,
+                label: l10n.peoplePostsOwnUpTo,
+                tone: ChipTone.neutral,
+                trailing: MoneyText(
+                  member.approvalLimit!,
+                  size: 12.5,
+                  weight: FontWeight.w600,
+                  withCurrency: true,
+                ),
+              ),
+      if (member.isStaff && !member.canSeeBalances)
+        StatusChip(icon: Icons.visibility_off_outlined, label: l10n.peopleBalancesHidden, tone: ChipTone.neutral),
       if (member.sharesOwnerLogin)
         StatusChip(icon: Icons.key_outlined, label: l10n.peopleSharesLogin, tone: ChipTone.neutral),
       if (member.mustChangePassword)

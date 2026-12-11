@@ -6,7 +6,7 @@ import '../../../core/api/idempotency_key.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/date_field.dart';
-import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/hidden_amount.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../accounts/domain/account.dart';
@@ -108,7 +108,7 @@ class _MoveMoneyDialogState extends ConsumerState<MoveMoneyDialog> {
         child: Row(
           children: [
             Text('${l10n.fieldHoldsNow} ', style: text.bodySmall),
-            MoneyText(account.balance, size: 12.5, weight: FontWeight.w400, muted: true),
+            BalanceText(account.balance, size: 12.5, weight: FontWeight.w400, muted: true),
           ],
         ),
       );

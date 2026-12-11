@@ -317,6 +317,15 @@ export async function insertFlags(runner, transactionId, entries) {
   return result.affectedRows;
 }
 
+/** Whether the entry already carries this warning or flag, open or not. */
+export async function hasFlag(runner, transactionId, code) {
+  const [rows] = await runner.query(
+    'SELECT id FROM entry_flags WHERE transaction_id = ? AND code = ? LIMIT 1',
+    [transactionId, code],
+  );
+  return rows.length > 0;
+}
+
 export async function clearFlags(runner, transactionId) {
   await runner.query('DELETE FROM entry_flags WHERE transaction_id = ?', [transactionId]);
 }

@@ -1501,6 +1501,94 @@ until it is paid over." Below it, the rate, kind, where it is recorded and
 the dates, then when it is suggested. A short box at the top explains filers,
 rate changes, rules and that posted entries keep their tax.
 
+### 070 — Open items C, D, F, G and H decided; approval checks cash again
+2026-10-29
+
+Ahmad's answers to the open items, and two choices for the next batch.
+
+**C: petty cash keeps approval.** A small petty cash payment by staff still
+needs the owner or an admin. Nothing changes.
+
+**F: password only.** No two-step sign-in for now.
+
+**G: a submitted entry is never rejected automatically.** It waits until
+someone approves or rejects it.
+
+**D: whether staff see the company's balances is a switch per person.** Owner
+and admins always see them. With the switch off, a staff member does not see
+cash held, money in and out this month, or account balances, on the
+dashboard or the Accounts screen; they still see entries in Transactions.
+Ahmad's choice. Staff logins that exist when it is built keep seeing
+balances, so nothing changes for them until the owner switches it off.
+
+**H: staff may post their own entries without approval, if the owner allows
+it for that person,** with an amount limit or no limit (Ahmad's choice).
+Claude's note, given once: an entry nobody else checks is how mistakes reach
+the books, so a limit is recommended for staff.
+
+**Approving checks the money again.** Found by Ahmad: the cash check ran only
+when an entry was made, so an entry approved days later could take office
+cash below zero if cash had been spent in between. At approval, office cash
+and petty cash are checked again and the approval is refused, saying what the
+account holds now. A bank may go below zero, so the approver is told and can
+still approve. Ahmad's choice.
+
+The last three are built in the next batch, H, which needs migration 008.
+
+---
+
+### 071 — Batch H as built: what staff may see and do, and money checked at approval
+2026-10-29
+
+Builds decision 070. Supersedes one line of decision 063, "Staff never carry
+a limit or auto-post". The choices below are Claude's, open to correction.
+
+**Migration 008.** `users.can_see_balances`, default 0, set to 1 for every
+login that exists when it runs, so nothing changes until the owner switches
+it off. The two CHECKs that kept a limit and own posting to admins are
+replaced by one: a limit is allowed for an admin, or for staff who post their
+own entries.
+
+**A new staff member starts with balances hidden.** The switch in Add person
+is off by default, like the column. The owner turns it on for someone who
+needs it.
+
+**Hidden means the server leaves the figure out.** `/accounts` and
+`/accounts/:id` send each balance and the total as null, `/dashboard` sends
+cash held and the month figures as null, and `/accounts/petty-cash` is
+refused. Each says `balancesHidden`. The app shows a lock and "Hidden" where
+a figure would be, one card on the dashboard instead of three, and a line on
+Accounts. The accounts are still listed, so the entry form can offer them.
+The counts of entries waiting and flags stay.
+
+**No limit is an empty box,** as for an admin's approval limit, not -1. A
+staff limit is the biggest own entry posted without approval, compared with
+the entry's rupee amount on the server.
+
+**An own entry above the limit is sent for approval, not refused.** The app
+tries to post it. When the server answers that it is above the limit, the
+same draft is submitted and the person is told why. The app does not compare
+the amount itself, because for a foreign entry only the server knows the
+rupee figure. The same now happens for an admin who posts their own entries
+and has a limit. A line under the button states the limit.
+
+**A staff member who posts their own entries approves nobody else's.** Their
+own are recorded as `approval_method = auto`, like an admin's.
+
+**Money is checked again whenever someone approves,** from the approval inbox
+or with Save and post. Office cash or petty cash going below zero answers 400
+`CASH_BELOW_ZERO` with what the account holds now and what the entry takes,
+and the entry stays waiting. A bank going below zero answers 409
+`VALIDATION_WARNINGS`; confirming sends `acknowledged_warnings`, and the
+confirmation is kept on the entry with who made it. A bank warning already
+confirmed when the entry was made is not asked again. Money in, transfers, the
+opening entry and manual journals are not checked again.
+
+**Lint is clean again.** Seven lint errors left from earlier batches are fixed
+with no change in behaviour: the byte order mark in `core/csv.js` written as
+`\uFEFF` instead of the raw character, an unused `ip` argument, and `async`
+on functions that wait for nothing.
+
 ---
 
 ## Open, not yet decided
@@ -1509,12 +1597,12 @@ rate changes, rules and that posted entries keep their tax.
 | --- | --- | --- |
 | A | Invoice numbering: continue 5026 or restart with a year prefix | Phase 3 |
 | B | Email invoices from the system or download and send manually | Phase 3 |
-| C | Does petty cash below a threshold skip approval | Phase 1 |
-| D | Can staff see the company balance, or only their own submissions | Phase 0 |
+| C | ~~Petty cash skipping approval~~ Decided: no, decision 070 | |
+| D | ~~Staff seeing balances~~ Decided: a switch per person, decision 070. Built, decision 071 | |
 | E | ~~Import timing~~ Answered by decision 037 | |
-| F | Two-factor login, or password only | Phase 0 |
-| G | How long before a pending submission is auto-rejected, if ever | Phase 1 |
-| H | Should staff be able to post directly, or always through draft and approval | Phase 1 |
+| F | ~~Two-factor login~~ Decided: password only for now, decision 070 | |
+| G | ~~Auto-reject~~ Decided: never, decision 070 | |
+| H | ~~Staff posting directly~~ Decided: per person, with a limit or none, decision 070. Built, decision 071 | |
 | I | Table package: free grid or Syncfusion community licence. Needs a spike | Phase 1 |
 | J | Accountant review of TAXES.md and CHART-OF-ACCOUNTS.md | Phase 0 |
 | K | ~~PRA registration~~ Answered: not registered. Whether it should be is for the accountant | Phase 1 |

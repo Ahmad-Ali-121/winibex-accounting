@@ -269,10 +269,15 @@ class TransactionsRepository {
 
   /// Approving is posting. A separate key, because approving is its own
   /// money-moving request.
-  Future<void> approve(int id, String idempotencyKey) async {
+  /// Posts the entry. [acknowledged] carries warnings the approver has read
+  /// and confirmed, such as a bank going below zero since the entry was made.
+  /// Throws an ApiException with isWarnings true when the server wants that
+  /// confirmation first. Decision 070.
+  Future<void> approve(int id, String idempotencyKey, {List<String> acknowledged = const []}) async {
     try {
       await dio.post(
         '/transactions/$id/approve',
+        data: {if (acknowledged.isNotEmpty) 'acknowledged_warnings': acknowledged},
         options: Options(headers: {'Idempotency-Key': idempotencyKey}),
       );
     } catch (error) {

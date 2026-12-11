@@ -32,7 +32,7 @@ export async function requireAuth(req, res, next) {
   // they are now. A user deactivated two minutes ago must not still get in on
   // a token that has not expired yet.
   const [rows] = await getPool().query(
-    'SELECT id, name, email, role, is_active, must_change_password, approval_limit, auto_approve_own, shares_owner_login FROM users WHERE id = ?',
+    'SELECT id, name, email, role, is_active, must_change_password, approval_limit, auto_approve_own, shares_owner_login, can_see_balances FROM users WHERE id = ?',
     [claims.sub],
   );
 
@@ -69,6 +69,17 @@ export function requireRole(...allowed) {
 }
 
 export const requireOwner = requireRole('owner');
+
+/**
+ * Whether this person sees the company's money: cash held, money in and out,
+ * account balances. The owner and admins always do; staff when the owner has
+ * switched it on for them. Decision 070.
+ */
+export function seesBalances(user) {
+  if (!user) return false;
+  if (user.role === 'owner' || user.role === 'admin') return true;
+  return Boolean(user.can_see_balances);
+}
 export const requireApprover = requireRole('owner', 'admin');
 
 // Whether this user may approve an entry of this size. Staff never can. An

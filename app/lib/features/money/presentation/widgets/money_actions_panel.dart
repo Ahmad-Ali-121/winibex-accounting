@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/hidden_amount.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../accounts/application/accounts_providers.dart';
@@ -91,7 +92,7 @@ class _PettyCashHint extends ConsumerWidget {
                     spacing: AppSpacing.xs,
                     children: [
                       Text(l10n.pettyLowLead(item.account.name), style: text.bodyMedium),
-                      MoneyText(item.account.balance, withCurrency: true),
+                      BalanceText(item.account.balance, withCurrency: true),
                       Text(l10n.pettyLowFloat, style: text.bodyMedium),
                       MoneyText(status.imprest!, withCurrency: true),
                       Text(l10n.pettyLowSuggest, style: text.bodyMedium),

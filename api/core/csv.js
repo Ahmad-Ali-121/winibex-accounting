@@ -8,7 +8,7 @@
 
 /** Rows of cells from CSV text. Empty lines are dropped. */
 export function parseCsv(text) {
-  const source = String(text ?? '').replace(/^﻿/, '');
+  const source = String(text ?? '').replace(/^\uFEFF/, '');
   const rows = [];
   let row = [];
   let cell = '';
@@ -71,7 +71,7 @@ function quote(value) {
  * Windows line endings, which every spreadsheet program accepts.
  */
 export function toCsv(rows) {
-  return `﻿${rows.map((row) => row.map(quote).join(',')).join('\r\n')}\r\n`;
+  return `\uFEFF${rows.map((row) => row.map(quote).join(',')).join('\r\n')}\r\n`;
 }
 
 /**
@@ -81,7 +81,7 @@ export function toCsv(rows) {
  */
 export function headingKey(heading) {
   return String(heading ?? '')
-    .replace(/^﻿/, '')
+    .replace(/^\uFEFF/, '')
     .split('(')[0]
     .trim()
     .toLowerCase()

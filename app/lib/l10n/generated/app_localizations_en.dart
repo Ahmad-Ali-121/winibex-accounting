@@ -1125,7 +1125,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roleStaffHelp =>
-      'Records money in and money out and sends it for approval. Cannot approve anything, including their own entries.';
+      'Records money in and money out and sends it for approval. Never approves anyone else\'s entries. The owner can let them see balances or post their own entries, below.';
 
   @override
   String get officeLoginHelp =>
@@ -1269,7 +1269,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get capLimitedTip =>
-      'For an admin, this depends on their settings: an optional approval limit, and whether their own entries post straight away.';
+      'Depends on this person\'s settings, which the owner sets: an approval limit, whether their own entries post straight away, and for staff, whether they see company balances.';
 
   @override
   String get a11yYes => 'Yes';
@@ -2730,4 +2730,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taxSayFinalCost => 'It is a final cost: we cannot claim it back.';
+
+  @override
+  String get balanceHidden => 'Hidden';
+
+  @override
+  String get balancesHiddenTip =>
+      'The owner has hidden company balances for your login. They can change this under Settings, People.';
+
+  @override
+  String get dashboardBalancesHiddenTitle =>
+      'Balances are hidden for your login';
+
+  @override
+  String get dashboardBalancesHiddenDetail =>
+      'You can still record entries and see them in Transactions. The owner can show balances to you under Settings, People.';
+
+  @override
+  String get accountsBalancesHidden =>
+      'Balances are hidden for your login. You can still choose these accounts on an entry. The owner can change this under Settings, People.';
+
+  @override
+  String get entrySavedOverLimit =>
+      'Above your posting limit, so it was sent for approval.';
+
+  @override
+  String entryPostLimitNote(String amount) {
+    return 'You post your own entries up to $amount. A larger one is sent for approval.';
+  }
+
+  @override
+  String get dialogSectionPermissions => 'What they may do';
+
+  @override
+  String get fieldSeesBalances => 'Can see company balances';
+
+  @override
+  String get hintSeesBalances =>
+      'On: sees cash held, money in and out this month, and each account\'s balance. Off: still records and sees entries, but not these figures.';
+
+  @override
+  String get hintStaffPostsOwn =>
+      'On: their own entries go straight into the books, up to the limit below. Off: someone else approves every entry. Never anyone else\'s entries.';
+
+  @override
+  String get fieldPostingLimit => 'Posting limit (PKR)';
+
+  @override
+  String get hintPostingLimit =>
+      'The biggest own entry they may post without approval. Leave empty for no limit. A limit is recommended: an entry nobody else checks is how mistakes reach the books.';
+
+  @override
+  String get peoplePostsOwnUpTo => 'Posts own entries up to';
+
+  @override
+  String get peoplePostsOwnAnyAmount => 'Posts own entries, any amount';
+
+  @override
+  String get peopleBalancesHidden => 'Balances hidden';
+
+  @override
+  String get capSeeBalances => 'See company balances';
 }

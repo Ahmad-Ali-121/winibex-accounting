@@ -10,7 +10,10 @@
 //          Exactly one, created by migration 003, never made here
 //   admin  approves other people's entries and does the money moves. Optional
 //          approval limit, and optionally posts their own entries directly
-//   staff  records money in and out and sends it for approval
+//   staff  records money in and out and sends it for approval. The owner may
+//          let a staff member post their own entries directly, up to a limit
+//          or with none, and may let them see the company's balances.
+//          Decision 070
 
 import { getPool, withTransaction } from '../../core/db.js';
 import { writeAudit, AuditAction } from '../../core/audit.js';
@@ -30,6 +33,7 @@ function present(row) {
     approvalLimit: row.approval_limit === null ? null : money(Number(row.approval_limit), BASE_CURRENCY),
     autoApproveOwn: Boolean(row.auto_approve_own),
     sharesOwnerLogin: Boolean(row.shares_owner_login),
+    canSeeBalances: row.role !== 'staff' || Boolean(row.can_see_balances),
     isActive: Boolean(row.is_active),
     mustChangePassword: Boolean(row.must_change_password),
     createdAt: row.created_at,
@@ -44,6 +48,7 @@ function auditView(row) {
     approvalLimit: row.approval_limit === null ? null : Number(row.approval_limit),
     autoApproveOwn: Boolean(row.auto_approve_own),
     sharesOwnerLogin: Boolean(row.shares_owner_login),
+    canSeeBalances: Boolean(row.can_see_balances),
     isActive: Boolean(row.is_active),
   };
 }
@@ -54,12 +59,24 @@ function assertOwner(user) {
   }
 }
 
-// An approval limit and posting their own entries only mean anything for an
-// admin. Staff never approve and never post directly, so for staff both are
-// cleared rather than kept as settings that silently do nothing.
-function permissionsFor(role, { approvalLimit = null, autoApproveOwn = false }) {
-  if (role !== 'admin') return { approvalLimit: null, autoApproveOwn: false };
-  return { approvalLimit, autoApproveOwn: Boolean(autoApproveOwn) };
+// What each permission means for each role. Decision 070.
+//   admin: the limit is the largest entry they may approve, their own
+//          included; they always see balances
+//   staff: posting their own entries directly is the owner's choice, and the
+//          limit is the largest of their own they may post that way. Without
+//          posting their own, a limit means nothing and is cleared rather
+//          than kept as a setting that silently does nothing. Seeing
+//          balances is the owner's choice
+function permissionsFor(role, { approvalLimit = null, autoApproveOwn = false, canSeeBalances = false }) {
+  if (role === 'admin') {
+    return { approvalLimit, autoApproveOwn: Boolean(autoApproveOwn), canSeeBalances: true };
+  }
+  const posts = Boolean(autoApproveOwn);
+  return {
+    approvalLimit: posts ? approvalLimit : null,
+    autoApproveOwn: posts,
+    canSeeBalances: Boolean(canSeeBalances),
+  };
 }
 
 async function hashTemporary(plain) {
@@ -139,11 +156,16 @@ export async function changePerson({ user, id, input, ip = null }) {
     }
 
     const role = input.role ?? current.role;
+    // A change of role starts the permissions again: an admin's approval limit
+    // and a staff member's posting limit mean different things, so neither is
+    // carried across unless given again.
+    const roleChanged = role !== current.role;
     const permissions = permissionsFor(role, {
       approvalLimit: input.approvalLimit !== undefined
         ? input.approvalLimit
-        : (current.approval_limit === null ? null : Number(current.approval_limit)),
-      autoApproveOwn: input.autoApproveOwn ?? Boolean(current.auto_approve_own),
+        : (roleChanged || current.approval_limit === null ? null : Number(current.approval_limit)),
+      autoApproveOwn: input.autoApproveOwn ?? (roleChanged ? false : Boolean(current.auto_approve_own)),
+      canSeeBalances: input.canSeeBalances ?? Boolean(current.can_see_balances),
     });
     const next = {
       name: input.name?.trim() ?? current.name,

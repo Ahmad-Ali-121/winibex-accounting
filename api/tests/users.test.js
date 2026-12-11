@@ -78,12 +78,14 @@ test('the owner adds a staff member, who must change the password at first sign-
   assert.doesNotMatch(JSON.stringify(audit[0].after_json), /Temporary-Pass|\$2[aby]?\$/, 'no password in the audit log');
 });
 
-test('staff never carry an approval limit or post their own entries', async () => {
+test('a staff limit only counts when they post their own entries', async () => {
+  // Decision 070: the owner may let a staff member post their own entries,
+  // and the limit is how large. Without that, a limit means nothing.
   const response = await api.post('/people', {
     token: tokens.owner,
     body: newPerson({
       name: 'Odd staff', email: 'odd@test.local',
-      approvalLimit: { minor: 1000000, currency: 'PKR' }, autoApproveOwn: true,
+      approvalLimit: { minor: 1000000, currency: 'PKR' }, autoApproveOwn: false,
     }),
   });
   assert.equal(response.status, 201, response.raw);

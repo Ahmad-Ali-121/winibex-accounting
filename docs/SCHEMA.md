@@ -109,9 +109,10 @@ Reference only. Shown as a hint on the entry form, never applied automatically.
 | password_hash | VARCHAR(255) | bcrypt now, argon2id switchable. See decision 042 |
 | must_change_password | BOOL | true for the bootstrapped owner, forces a change on first login |
 | role | ENUM | `owner`, `admin`, `staff`. See Permissions below |
-| approval_limit | BIGINT NULL | admins only, paisa. Null means unlimited |
-| auto_approve_own | BOOL | admins only. Own entries post without a second person |
+| approval_limit | BIGINT NULL | paisa. For an admin, the biggest entry they may approve. For staff who post their own entries, the biggest own entry posted without approval. Null means no limit. A CHECK, `chk_users_limit_meaningful`, allows it only for an admin or for staff with `auto_approve_own`. Migration 008 |
+| auto_approve_own | BOOL | admins, and staff the owner allows. Own entries post without a second person. Decision 070 |
 | shares_owner_login | BOOL | true for people who also use the winibexoffice login |
+| can_see_balances | BOOL | staff only: whether company balances are shown. Default 0; every login that existed when migration 008 ran was set to 1. The owner and admins always see balances, whatever it holds. Decision 070 |
 | is_active | BOOL | never delete a user |
 | created_at, updated_at | TIMESTAMP | |
 
@@ -840,7 +841,7 @@ Contributions post as a liability, not income. Hammad Malik's 100,000 and
 | --- | --- | --- | --- | --- |
 | owner | winibexoffice account, exactly one, shared among the directors and never with employees | Any amount | Auto-post | Adds people, sets roles and limits, switches people off, resets passwords, settings, payroll visibility, plus everything an admin can do |
 | admin | Named logins the owner adds later, any number | Any amount, or up to `approval_limit` if set | Auto-post if `auto_approve_own` | Everything except users and settings |
-| staff | Personal logins: Maryam, Fazal, and Ahmad once the build is done | None | Need an admin or the owner to approve | Submit, see own submissions |
+| staff | Personal logins: Maryam, Fazal, and Ahmad once the build is done | None | Need an admin or the owner to approve, unless the owner lets them post their own, with a limit or none | Submit, see own submissions. Company balances only with `can_see_balances` |
 
 There is no separate approver role. Only admins and the owner approve.
 
@@ -849,9 +850,14 @@ Rules enforced in the service layer:
 1. Nobody approves their own entry under the same login. The owner and admins
    with `auto_approve_own` post their own entries directly, recorded as
    `approval_method = auto`
-2. Every staff entry needs the owner or an admin, at any amount
-3. An admin's `approval_limit`, if set, is checked against the entry's PKR
-   `amount`. Null means unlimited
+2. Every staff entry needs the owner or an admin, at any amount, unless the
+   owner has set `auto_approve_own` for that staff member. They then post
+   their own entries up to `approval_limit`, or any amount when it is null,
+   recorded as `approval_method = auto`. They never approve anyone else's.
+   An own entry above the limit is sent for approval instead. Decisions 070
+   and 071
+3. An `approval_limit`, if set, is checked against the entry's PKR `amount`.
+   Null means unlimited
 4. When the owner login approves an entry created by a user marked
    `shares_owner_login`, the transaction gets `possible_self_approval = true`.
    A silent record, no review queue. It exists because Maryam can enter under
@@ -863,6 +869,15 @@ Rules enforced in the service layer:
    `is_active = 0`, which blocks sign-in and revokes every session. A password
    reset also revokes every session. The owner row cannot be changed this
    way, and there is never a second owner. Decision 063
+7. A staff member without `can_see_balances` gets no money figures: account
+   balances and the total from `/accounts` and `/accounts/:id`, and cash held
+   and the month's in and out from `/dashboard`, come back null, and
+   `/accounts/petty-cash` is refused. Entries stay visible. Decision 070
+8. Approving checks the money again, because cash may have been spent since
+   the entry was made. Office cash or petty cash going below zero is refused;
+   a bank going below zero is a warning the approver confirms, kept on the
+   entry, and not asked again if it was confirmed when the entry was made.
+   Normal money out on an account only. Decision 071
 
 ## Migrations
 
@@ -880,7 +895,8 @@ before they exist.
 | 004 | Phase 1, thirteen tables: taxes, tax_rules, vendors, cheques, transactions, journal_lines, transaction_taxes, transaction_charges, entry_flags, attachments, reimbursements, reimbursement_items, period_locks, plus four immutability triggers | applied |
 | 005 | flag resolution: `resolved_by`, `resolved_at`, `resolution_note` on entry_flags, the `chk_entry_flags_resolved` CHECK, and a backfill that resolves "No receipt" flags that should never have been raised or whose receipt exists. Decision 056 | applied |
 | 006 | `request_hash` on idempotency_keys, so a key reused with different content is refused rather than replayed. Defect F7, decision 059 | applied |
-| 007 | data only: switches off the money-out categories on 1123 (rebillable spend is now the real category plus the tick), renames "Client advertising spend, absorbed" to "Client advertising spend", and resolves open flags on rejected entries with the note "Entry rejected". Decision 062 | written, not yet applied |
+| 007 | data only: switches off the money-out categories on 1123 (rebillable spend is now the real category plus the tick), renames "Client advertising spend, absorbed" to "Client advertising spend", and resolves open flags on rejected entries with the note "Entry rejected". Decision 062 | applied |
+| 008 | staff permissions: `can_see_balances` on users, 1 for every login that exists, 0 by default for new ones; the CHECKs `chk_users_limit_is_admin_only` and `chk_users_auto_approve_not_staff` replaced by `chk_users_limit_meaningful`. Decisions 070 and 071 | written, not yet applied |
 | Later | one per phase | |
 
 Every migration file is plain SQL, numbered, idempotent where it can be, and

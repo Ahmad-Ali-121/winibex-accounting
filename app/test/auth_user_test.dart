@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:winibex_accounting/features/auth/domain/auth_user.dart';
 
-AuthUser _user(String role, {bool autoApproveOwn = false, int? approvalLimit}) {
+AuthUser _user(String role, {bool autoApproveOwn = false, int? approvalLimit, bool? canSeeBalances}) {
   return AuthUser.fromJson({
     'id': 1,
     'name': 'Someone',
@@ -17,6 +17,7 @@ AuthUser _user(String role, {bool autoApproveOwn = false, int? approvalLimit}) {
     'mustChangePassword': false,
     'autoApproveOwn': autoApproveOwn,
     'approvalLimit': approvalLimit,
+    if (canSeeBalances != null) 'canSeeBalances': canSeeBalances,
   });
 }
 
@@ -34,8 +35,23 @@ void main() {
     expect(_user('admin').canApprove, isTrue, reason: 'they still approve other people');
   });
 
-  test('staff never post their own entries', () {
-    expect(_user('staff', autoApproveOwn: true).canPostOwnEntries, isFalse);
+  // Decision 070: the owner may let a staff member post their own entries.
+  test('staff post their own entries only when the owner allows it', () {
+    expect(_user('staff').canPostOwnEntries, isFalse);
+    expect(_user('staff', autoApproveOwn: true).canPostOwnEntries, isTrue);
+    expect(_user('staff', autoApproveOwn: true).canApprove, isFalse, reason: 'never anyone else');
+  });
+
+  test('a staff posting limit is read, and the owner has none', () {
+    expect(_user('staff', autoApproveOwn: true, approvalLimit: 1000000).ownPostingLimit, 1000000);
+    expect(_user('staff', autoApproveOwn: true).ownPostingLimit, isNull);
+    expect(_user('owner', approvalLimit: 5).ownPostingLimit, isNull);
+  });
+
+  test('whether balances are shown is read from the server', () {
+    expect(_user('staff', canSeeBalances: false).canSeeBalances, isFalse);
+    expect(_user('staff', canSeeBalances: true).canSeeBalances, isTrue);
+    expect(_user('staff').canSeeBalances, isTrue, reason: 'an older response showed balances to everyone');
   });
 
   test('the approval limit is read from the server', () {

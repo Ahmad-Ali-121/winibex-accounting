@@ -173,7 +173,8 @@ class _PermissionTable extends StatelessWidget {
     // and settings are the owner's alone.
     final rows = <(String, _Can, _Can, _Can)>[
       (l10n.capRecord, _Can.yes, _Can.yes, _Can.yes),
-      (l10n.capPostOwn, _Can.yes, _Can.limited, _Can.no),
+      (l10n.capPostOwn, _Can.yes, _Can.limited, _Can.limited),
+      (l10n.capSeeBalances, _Can.yes, _Can.yes, _Can.limited),
       (l10n.capApprove, _Can.yes, _Can.limited, _Can.no),
       (l10n.capMoveMoney, _Can.yes, _Can.yes, _Can.no),
       (l10n.capReverse, _Can.yes, _Can.yes, _Can.no),

@@ -46,7 +46,7 @@ function taxRow(overrides = {}) {
   ];
 }
 
-async function importCsv(rows, apply = false, token = tokens.owner) {
+function importCsv(rows, apply = false, token = tokens.owner) {
   return api.post('/taxes/import', { token, body: { csv: toCsv([HEAD, EXAMPLE, ...rows]), apply } });
 }
 

@@ -9,6 +9,7 @@ class AuthUser {
     required this.mustChangePassword,
     this.autoApproveOwn = false,
     this.approvalLimit,
+    this.canSeeBalances = true,
   });
 
   final int id;
@@ -17,26 +18,39 @@ class AuthUser {
   final String role;
   final bool mustChangePassword;
 
-  /// An admin whose own entries post directly. The server has always sent
-  /// this; the app did not read it until defect D4.
+  /// An admin, or a staff member the owner allows, whose own entries post
+  /// directly. The server has always sent this; the app did not read it until
+  /// defect D4. Staff since decision 070.
   final bool autoApproveOwn;
 
-  /// An admin's approval limit in paisa, or null for none. Shown for
-  /// information only: the server applies it.
+  /// In paisa, or null for none. For an admin, the biggest entry they may
+  /// approve. For a staff member who posts their own entries, the biggest one
+  /// they may post. Shown for information only: the server applies it.
   final int? approvalLimit;
+
+  /// Whether company balances are shown to this person. Always true for the
+  /// owner and admins; for staff the owner decides. The server hides the
+  /// figures itself, this only lets the screens say so. Decision 070.
+  final bool canSeeBalances;
 
   bool get isOwner => role == 'owner';
   bool get isAdmin => role == 'admin';
+  bool get isStaff => role == 'staff';
   bool get canApprove => role == 'owner' || role == 'admin';
 
   /// Whether this person's own new entry posts straight away, which is what
   /// decides "Save and post" against "Submit for approval". The owner login
-  /// and admins with auto-approve can. Every other admin is like staff for
-  /// their own entries: someone else approves them. Decision 036.
+  /// and admins with auto-approve can, and since decision 070 a staff member
+  /// the owner allows. Everyone else's own entries wait for someone else.
+  /// Decision 036.
   ///
   /// Before D4 every admin was shown "Save and post", the server refused, and
   /// a stray draft was left behind.
-  bool get canPostOwnEntries => isOwner || (isAdmin && autoApproveOwn);
+  bool get canPostOwnEntries => isOwner || ((isAdmin || isStaff) && autoApproveOwn);
+
+  /// The biggest own entry that posts straight away, in paisa, or null for no
+  /// limit. Only meaningful when [canPostOwnEntries]. The owner has none.
+  int? get ownPostingLimit => isOwner ? null : approvalLimit;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     return AuthUser(
@@ -47,6 +61,7 @@ class AuthUser {
       mustChangePassword: json['mustChangePassword'] as bool? ?? false,
       autoApproveOwn: json['autoApproveOwn'] as bool? ?? false,
       approvalLimit: (json['approvalLimit'] as num?)?.toInt(),
+      canSeeBalances: json['canSeeBalances'] as bool? ?? true,
     );
   }
 }

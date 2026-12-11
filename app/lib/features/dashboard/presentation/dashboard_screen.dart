@@ -6,6 +6,7 @@ import '../../../core/money/money.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/error_panel.dart';
+import '../../../core/widgets/hidden_amount.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../application/dashboard_providers.dart';
@@ -54,17 +55,29 @@ class _Body extends StatelessWidget {
             Text(l10n.dashboardTitle, style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: AppSpacing.xl),
 
-            _CashCard(amount: summary.cashHeld, merged: summary.historyMerged),
-            const SizedBox(height: AppSpacing.lg),
+            // The owner has not allowed this login to see company balances.
+            // The server sent no figures; one card says so instead of three
+            // empty ones. Decision 070.
+            if (summary.balancesHidden || summary.cashHeld == null) ...[
+              const _HiddenCard(),
+              const SizedBox(height: AppSpacing.lg),
+            ] else ...[
+              _CashCard(amount: summary.cashHeld!, merged: summary.historyMerged),
+              const SizedBox(height: AppSpacing.lg),
 
-            Row(
-              children: [
-                Expanded(child: _MonthCard(label: l10n.dashboardInThisMonth, amount: summary.monthIn, positive: true)),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(child: _MonthCard(label: l10n.dashboardOutThisMonth, amount: summary.monthOut, positive: false)),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MonthCard(label: l10n.dashboardInThisMonth, amount: summary.monthIn, positive: true),
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                  Expanded(
+                    child: _MonthCard(label: l10n.dashboardOutThisMonth, amount: summary.monthOut, positive: false),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
 
             if (summary.pendingCount > 0)
               _ActionTile(
@@ -116,10 +129,48 @@ class _CashCard extends StatelessWidget {
   }
 }
 
+/// In place of the money cards, for a login that does not see balances.
+class _HiddenCard extends StatelessWidget {
+  const _HiddenCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.rule),
+        borderRadius: BorderRadius.circular(AppRadii.container),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.lock_outline, color: colors.textMuted),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.dashboardBalancesHiddenTitle, style: text.titleSmall),
+                const SizedBox(height: AppSpacing.xs),
+                Text(l10n.dashboardBalancesHiddenDetail, style: text.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MonthCard extends StatelessWidget {
   const _MonthCard({required this.label, required this.amount, required this.positive});
   final String label;
-  final Money amount;
+  final Money? amount;
   final bool positive;
 
   @override
@@ -137,12 +188,15 @@ class _MonthCard extends StatelessWidget {
         children: [
           Text(label, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            amount.format(withCurrency: true),
-            style: AppText.amount(context, size: 20, weight: FontWeight.w600).copyWith(
-              color: positive ? colors.moneyIn : colors.text,
+          if (amount == null)
+            const HiddenAmount(size: 20)
+          else
+            Text(
+              amount!.format(withCurrency: true),
+              style: AppText.amount(context, size: 20, weight: FontWeight.w600).copyWith(
+                color: positive ? colors.moneyIn : colors.text,
+              ),
             ),
-          ),
         ],
       ),
     );

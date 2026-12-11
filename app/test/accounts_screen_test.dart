@@ -113,6 +113,53 @@ void main() {
     expect(find.text('PKR 506,000.00'), findsOneWidget);
   });
 
+  // Decision 070: a staff member the owner has not allowed to see balances.
+  testWidgets('hidden balances show as hidden, with no figure and no total', (tester) async {
+    const hidden = AccountsSummary(
+      accounts: [
+        Account(
+          id: 1,
+          name: 'Winibex bank',
+          type: AccountType.bank,
+          isActive: true,
+          ledger: LedgerAccount(id: 1, code: '1113', name: 'Bank'),
+          balance: null,
+        ),
+      ],
+      total: null,
+      historyMerged: false,
+      balancesHidden: true,
+    );
+    await _pump(tester, summary: hidden);
+    final l10n = AppLocalizations.of(tester.element(find.byType(AccountsScreen)));
+
+    expect(find.text('Winibex bank'), findsOneWidget, reason: 'the accounts are still listed');
+    expect(find.text(l10n.balanceHidden), findsNWidgets(2), reason: 'the row and the total');
+    expect(find.text(l10n.accountsBalancesHidden), findsOneWidget);
+    expect(find.textContaining('PKR'), findsNothing);
+  });
+
+  testWidgets('hidden balances read from the server response', (tester) async {
+    final summary = AccountsSummary.fromJson({
+      'accounts': [
+        {
+          'id': 1,
+          'name': 'Winibex bank',
+          'type': 'bank',
+          'isActive': true,
+          'ledger': {'id': 1, 'code': '1113', 'name': 'Bank'},
+          'balance': null,
+        },
+      ],
+      'total': null,
+      'historyMerged': false,
+      'balancesHidden': true,
+    });
+    expect(summary.balancesHidden, isTrue);
+    expect(summary.total, isNull);
+    expect(summary.accounts.single.balance, isNull);
+  });
+
   testWidgets('a negative balance keeps its sign', (tester) async {
     await _pump(
       tester,
