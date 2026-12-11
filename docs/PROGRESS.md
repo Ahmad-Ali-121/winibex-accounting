@@ -2,7 +2,7 @@
 
 Read this first. Update it before ending any session.
 
-**Last updated:** 2026-10-29
+**Last updated:** 2026-12-11
 **Current phase:** Phase 1 complete and live, D15 done. Waiting on real data before real entries.
 **Where we stopped:** Phase 1 is complete, and every Phase 1 feature has a
 screen (D15, batches A to E). Batches F and G added ledger codes and headings,
@@ -388,6 +388,40 @@ was built in Phase 1. This phase adds the full reporting suite.
 ---
 
 ## Session log
+
+### 2026-12-11 (handover to a new Claude Code session; batch H committed)
+A new Claude Code session took over, working directly in the repo folder.
+It read `_handoff/HANDOFF.md` and every doc, checked the batch H code against
+decision 071, and wrote 46 questions; Ahmad and the previous Claude answered
+them in `_handoff/ANSWERS.md` (the folder is kept out of git). Nothing
+happened on the project between 9 November and today. Batch H had passed
+Ahmad's tests and his 10-step app check in October but was never committed.
+Run again today on his machine: 480 API tests (477 pass, 3 argon2 skips),
+lint clean, Flutter analyze clean, 188 Flutter tests. Committed locally, not
+pushed. Before the push: check in phpMyAdmin whether migration 008 is on
+production, apply it if not, and push only when Ahmad says so.
+
+New facts from the answers, to be written into the docs in one docs-only
+change with a new decision entry: PSEB was not renewed after July 2026 and
+no renewal is applied for; the directors are Ahmad, Fazal, Maryam and Hammad
+(Adeen is a shareholder only); the PKR 100,000 share capital was paid
+separately by the five shareholders, and Hammad's PKR 600,000 stays a loan
+in 2210 until the accountant friend advises. Also for that change: the web
+app is built without `--wasm` and its `.htaccess` has no COOP/COEP or cache
+headers, whatever DEPLOY.md says; the temporary owner hash in migration 003
+is committed (the real one never was); nothing reads `pseb_registered` or
+the company profile yet.
+
+How work is delivered now: files are edited in the folder, Claude runs the
+tests, commits, and pushes only on Ahmad's word; what Ahmad reads comes in
+the chat and as a PDF; the claude.ai project copy of the docs is dropped.
+Waiting: the missing CSV files from ChatGPT and DeepSeek before the research
+is compared; the 30 June 2026 balances. Asked for, not designed yet: a bulk
+import of entries for the July to December catch-up. Not built: the two
+pass-through accounts and a way to add an account; cheque and pass-through
+accounts are not checked for going below zero. Surprise: the local Flutter
+is 3.47.1, not the 3.47.8 the handoff names; all tests pass on it.
+
 
 ### 2026-11-06 (company documents read; ChatGPT's questions answered)
 Ahmad shared the SECP incorporation papers, the NTN printout and the PSEB
