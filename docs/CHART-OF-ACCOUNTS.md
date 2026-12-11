@@ -8,7 +8,8 @@ Pakistan has no FBR-mandated chart of accounts. Companies structure their own,
 in a way that produces statements under the reporting framework that applies to
 them, and that maps cleanly onto the FBR annual income tax return.
 
-Winibex PVT LTD has paid-up capital up to PKR 1 million, confirmed by Ahmad.
+Winibex (Private) Limited has paid-up capital of PKR 100,000 (authorised
+PKR 1,000,000), per Form 1. Decision 072.
 That places it well within the small-sized entity limits (paid-up capital not
 exceeding PKR 25 million, turnover not exceeding PKR 100 million), so it may use
 the Revised AFRS for Small-Sized Entities issued by ICAP, IFRS for SMEs, or full

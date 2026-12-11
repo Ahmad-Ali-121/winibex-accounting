@@ -7,7 +7,7 @@ why it exists.
 Kept current as the project grows. If a file is not here, it was added after
 this was last updated.
 
-Last updated: 2026-10-29 (batch H: what staff may see and do).
+Last updated: 2026-12-11 (batch H live; `probe-deploy.js` note corrected, decision 072).
 
 ---
 
@@ -225,7 +225,9 @@ Numbered SQL files, run in order. The database remembers which have run.
 - **`hash-password.js`**: makes a scrambled password to paste into phpMyAdmin
   when creating a login by hand.
 - **`probe-deploy.js`**: throwaway. Proved the server runs your code on
-  Hostinger. Should be deleted now that the real server is deployed.
+  Hostinger. Still here because the `start` script in `package.json` points
+  at it; both go once Ahmad has checked how hPanel starts the API.
+  Decision 072.
 - **`test/`**: the Phase 1 test kit, used by `docs/PHASE1-TEST.md`: dummy
   users and TEST taxes (`phase1-test-seed.sql`), id lookups, tamper tests and
   final checks (`phase1-checks.sql`), every API-only step ready to click in VS

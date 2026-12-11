@@ -7,7 +7,7 @@ in the other docs, linked throughout.
 
 ## What
 
-An internal double-entry accounting system for Winibex PVT LTD, replacing the
+An internal double-entry accounting system for Winibex (Private) Limited, replacing the
 spreadsheet the company has used since March 2025. It records every rupee in
 and out, produces proper financial statements, handles multi-currency income
 with Pakistani tax, and generates the documents the business sends to clients.
@@ -38,16 +38,16 @@ becomes the book of record.
 
 | | |
 | --- | --- |
-| Legal entity | Winibex PVT LTD, registered with SECP as a private limited company |
+| Legal entity | Winibex (Private) Limited, a private company limited by shares, incorporated with SECP on 30 April 2025 |
 | Location | Lahore, Punjab |
-| Registrations | SECP, PSEB active, FBR and on the Active Taxpayers List. Not registered with PRA. An AOP registered by mistake in June 2025 is unused and not part of these books |
+| Registrations | SECP. FBR for income tax, and on the Active Taxpayers List. Not registered for sales tax. PSEB lapsed at the end of July 2026 and was not renewed (decision 072). Not registered with PRA. An AOP registered by mistake in June 2025 is unused and not part of these books |
 | Financial year | 1 July to 30 June |
-| Size | Paid-up capital up to PKR 1 million. Small-sized entity, and per SECP guidance exempt from statutory audit, though annual statements are still required |
+| Size | Paid-up capital PKR 100,000 (authorised PKR 1,000,000). Small-sized entity, and per SECP guidance exempt from statutory audit, though annual statements are still required |
 | Business | Web and app development, digital marketing, design, AI tools |
 | Clients | Local Pakistani clients and foreign clients in UAE, Qatar, USA and UK |
 | Income channels | Direct bank transfers, and Upwork accounts owned by individuals who keep a share of profit |
 | Funding | Director loan from Hammad Malik, plus operating income |
-| People | Ahmad Ali Khan, Maryam Nawaz (bookkeeping), Fazal. Adeen exited end of August 2026 |
+| People | Directors: Ahmad Ali Khan, Fazal Mohyud Din, Maryam Nawaz (bookkeeping) and Hammad Ishfaq Malik. Adeen Naz is a shareholder only, and left as an employee at the end of August 2026 |
 
 ## Who uses it
 
@@ -195,8 +195,9 @@ petrol palette. See `docs/UI-GUIDE.md`.
 
 Phase 1 is complete and live, and every Phase 1 feature has a screen. Settings
 has a home of cards, ledger codes with headings, and import and export of
-ledger codes and taxes. 463 API tests (460 pass, 3 argon2 skips) and 172
-Flutter widget tests pass. The API runs at api-accounting.winibex.com and the
+ledger codes and taxes. Batch H (what staff may see and do, money checked
+again at approval) went live on 2026-12-11. The current test counts are in
+`docs/TESTING.md`. The API runs at api-accounting.winibex.com and the
 web app at accounting.winibex.com. CI/CD is in place: the API auto-deploys on
 push via Hostinger Git integration, and the web app deploys via GitHub Actions
 building Flutter web and uploading over FTP. Production holds empty books.

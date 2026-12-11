@@ -9,10 +9,10 @@ signs off before seeding.
 
 | Setting | Value | Effect |
 | --- | --- | --- |
-| `pseb_registered` | true, confirmed by Ahmad | Section 154A at 0.25% on IT export receipts |
+| `pseb_registered` | holds `true`, which is out of date. The PSEB certificate ran August 2025 to July 2026 and was not renewed (decision 072) | Nothing reads this setting yet. The 0.25% rate under Section 154A needs a valid PSEB registration, so it is not available for receipts from August 2026 |
 | `atl_status` | active, confirmed by Ahmad | Filer rates on tax deducted from Winibex |
 | `pra_registered` | false, confirmed by Ahmad | Winibex does not currently charge PRA sales tax |
-| Paid-up capital | up to PKR 1 million | See audit note in `CHART-OF-ACCOUNTS.md` |
+| Paid-up capital | PKR 100,000 (authorised PKR 1,000,000) | See audit note in `CHART-OF-ACCOUNTS.md` |
 
 ## Principles
 
@@ -55,8 +55,14 @@ much, and whether it can be claimed back. Decisions 067 and 069.
 | Conditions | Active PSEB registration, on ATL, approved banking channels |
 | Confidence | High |
 
-Fallback if PSEB lapses: 1% of proceeds. The system warns 30 days before the
-PSEB certificate expiry date stored in `company_profile`.
+Fallback if PSEB lapses: 1% of proceeds. PSEB did lapse, at the end of July
+2026 (decision 072). A warning 30 days before the certificate expiry was
+planned and never built: nothing reads `pseb_valid_until` or
+`company_profile`.
+
+Both AI research reports also say the present Upwork route is not Section
+154A export income for Winibex at all. Which rows are entered is settled when
+that research is compared, and confirmed by an accountant.
 
 ### Section 236Y, foreign payments by card
 | Field | Value |

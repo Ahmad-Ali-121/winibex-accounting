@@ -159,7 +159,7 @@ Seeded keys:
 | `large_cash_warning_above` | 5000000 | paisa, so 50,000 PKR |
 | `fx_deviation_warning_percent` | 5 | |
 | `pass_through_max_days` | 14 | flag after this |
-| `pseb_registered` | true | confirmed. Drives Section 154A suggestion |
+| `pseb_registered` | true | out of date: PSEB lapsed at the end of July 2026 and was not renewed. Nothing reads this setting yet. Decision 072 |
 | `pra_registered` | false | confirmed |
 | `petty_cash_imprest` | set by admin | target float, top-up suggested when below |
 | `books_live_from` | 2026-07-01 | first date of live entry. Earlier dates are historical |
@@ -896,7 +896,7 @@ before they exist.
 | 005 | flag resolution: `resolved_by`, `resolved_at`, `resolution_note` on entry_flags, the `chk_entry_flags_resolved` CHECK, and a backfill that resolves "No receipt" flags that should never have been raised or whose receipt exists. Decision 056 | applied |
 | 006 | `request_hash` on idempotency_keys, so a key reused with different content is refused rather than replayed. Defect F7, decision 059 | applied |
 | 007 | data only: switches off the money-out categories on 1123 (rebillable spend is now the real category plus the tick), renames "Client advertising spend, absorbed" to "Client advertising spend", and resolves open flags on rejected entries with the note "Entry rejected". Decision 062 | applied |
-| 008 | staff permissions: `can_see_balances` on users, 1 for every login that exists, 0 by default for new ones; the CHECKs `chk_users_limit_is_admin_only` and `chk_users_auto_approve_not_staff` replaced by `chk_users_limit_meaningful`. Decisions 070 and 071 | written, not yet applied |
+| 008 | staff permissions: `can_see_balances` on users, 1 for every login that exists, 0 by default for new ones; the CHECKs `chk_users_limit_is_admin_only` and `chk_users_auto_approve_not_staff` replaced by `chk_users_limit_meaningful`. Decisions 070 and 071 | applied 2026-12-11 |
 | Later | one per phase | |
 
 Every migration file is plain SQL, numbered, idempotent where it can be, and

@@ -1,6 +1,6 @@
 # Winibex Accounting
 
-Internal double-entry accounting system for Winibex PVT LTD. Replaces the
+Internal double-entry accounting system for Winibex (Private) Limited. Replaces the
 Expense Tracker spreadsheet.
 
 Covers cash and bank accounts, income and expenses, multi-currency with

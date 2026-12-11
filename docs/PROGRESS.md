@@ -3,7 +3,7 @@
 Read this first. Update it before ending any session.
 
 **Last updated:** 2026-12-11
-**Current phase:** Phase 1 complete and live, D15 done. Waiting on real data before real entries.
+**Current phase:** Phase 1 complete and live, D15 and batch H done. Waiting on real data before real entries.
 **Where we stopped:** Phase 1 is complete, and every Phase 1 feature has a
 screen (D15, batches A to E). Batches F and G added ledger codes and headings,
 find on this screen (Ctrl+F), a Settings home of cards, and import and export
@@ -11,12 +11,13 @@ of ledger codes and taxes as CSV files, so the accountant never needs
 phpMyAdmin. Batches E, F and G are pushed. Batch H, written 2026-10-29, adds
 a per-person switch for staff seeing company balances, staff posting their
 own entries with a limit or none, and money checked again at approval
-(decisions 070 and 071). It needs migration 008 applied in phpMyAdmin before
-its code is pushed. 480 API tests (477 pass, 3 argon2 skips), 188 Flutter
-tests, analyze and lint clean. Next: Ahmad's run of the tests and the app
-check for batch H.
+(decisions 070 and 071). It went live on 2026-12-11: migration 008 applied in
+phpMyAdmin, then the code pushed. 480 API tests (477 pass, 3 argon2 skips),
+188 Flutter tests, analyze and lint clean. A new Claude Code session took the
+project over that day (decision 072). Next: the prompts for the missing
+research files, then options for a bulk import of entries.
 
-Production holds empty books, with migrations 000 to 007 applied. Next, in this order: enter the real
+Production holds empty books, with migrations 000 to 008 applied. Next, in this order: enter the real
 30 June 2026 balances on the Opening balances screen, then the accountant's
 tax rates under Settings, Taxes (one at a time or by importing a file), then
 start real daily entries. Phase 2 waits until Phase 1 has been used with real
@@ -34,16 +35,16 @@ confirms them before they are relied on.
 ## Deployed
 
 - API at api-accounting.winibex.com, Node 24, MariaDB 11.8.9
-- Web app at accounting.winibex.com, Flutter web with wasm, path URLs
+- Web app at accounting.winibex.com, Flutter web (the normal JavaScript build, not wasm), path URLs
 - bcryptjs stays at ~295ms (decision 054, open item L closed)
 - Collation: utf8mb4_unicode_ci everywhere (decision 054)
 - Migrations applied through phpMyAdmin (Hostinger SSH has no Node)
-- Owner password hash set directly on production, never committed
+- Owner password: the temporary bootstrap hash is in migration 003 and in git; the real password was set at first sign-in and has never been in a file
 - CI/CD: API auto-deploys on push via Hostinger Git integration; web app
-  deploys via GitHub Actions building `flutter build web --wasm` and uploading
-  to Hostinger over FTP
-- .htaccess handles force HTTPS, SPA fallback for path URLs, COOP/COEP headers
-  for wasm, and cache headers for hashed assets
+  deploys via GitHub Actions building `flutter build web --release` and
+  uploading to Hostinger over FTP
+- .htaccess handles force HTTPS and the SPA fallback for path URLs. No
+  COOP/COEP or cache headers. Decision 072
 
 ## Pending before Phase 2
 
@@ -65,10 +66,11 @@ These are not Phase 1 features. They are setup tasks and external dependencies.
    with `must_change_password = 1`
 5. **Done 2026-10-27. Onest font files** in `app/assets/fonts/`
 6. **Dropped. check-docs.js guard script.** Decision 062
-7. **PSEB renewal.** The certificate (Z-25-16060/25) was valid August 2025
-   to July 2026. Whether it was renewed is unknown; Ahmad is checking on the
-   PSEB portal. Until that is known, `pseb_registered` and the s.154A rate for
-   entries from August 2026 are in doubt. See the session log, 2026-11-06
+7. **PSEB was not renewed.** The certificate (Z-25-16060/25) was valid August
+   2025 to July 2026, and no renewal has been applied for (decision 072).
+   `pseb_registered` still holds true and is out of date; nothing reads it.
+   The s.154A rows are settled when the research is compared. Renewing is
+   Ahmad's choice
 8. **Defects found while writing the test.** D1 to D14 are fixed or
    settled, locally (decisions 056 to 058). `docs/PHASE1-TEST.md` says where
    each fix shows. Still open: D15, the Phase 1 features with no screen in the
@@ -376,7 +378,8 @@ was built in Phase 1. This phase adds the full reporting suite.
 - [x] Paid-up capital PKR 100,000 (1,000 shares of PKR 100), authorised
       PKR 1,000,000, per Form 1 at incorporation on 30 April 2025. Five
       individual shareholders, 200 shares each
-- [ ] PSEB: certificate valid August 2025 to July 2026. Renewal unknown
+- [x] PSEB: certificate valid August 2025 to July 2026. Not renewed, and no
+      renewal applied for. Decision 072
 - [x] Hostinger database engine: MariaDB 11.8.9. Node 24.x
 - [ ] Current monthly salary for Ahmad Ali Khan, Maryam, Fazal
 - [ ] Upwork IDs and split percent for each
@@ -388,6 +391,20 @@ was built in Phase 1. This phase adds the full reporting suite.
 ---
 
 ## Session log
+
+### 2026-12-11 (batch H live; docs corrected, decision 072)
+Ahmad checked migration 008 in phpMyAdmin and pushed. The API restarted and
+its health check answers; the GitHub Actions run passed its tests and
+uploaded the web app; Ahmad signed in on the live site and saw the new "See
+company balances" row on People. Production: migrations 000 to 008, empty
+books, the office login only. Then the docs-only change Ahmad agreed:
+decision 072, with PSEB not renewed, the four directors, paid-up capital
+PKR 100,000, the web build that is not wasm, the committed temporary owner
+hash, the module wording in AGENTS.md, open item L closed and rule 7 marked
+dropped. No code and no migration in that change. Surprise: pushing from
+Claude Code was blocked by the app's own safety check, so Ahmad ran
+`git push` himself; that is how pushes work unless he adds a permission
+rule.
 
 ### 2026-12-11 (handover to a new Claude Code session; batch H committed)
 A new Claude Code session took over, working directly in the repo folder.

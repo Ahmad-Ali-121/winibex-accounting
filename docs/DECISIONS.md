@@ -1591,6 +1591,94 @@ on functions that wait for nothing.
 
 ---
 
+### 072 — Handover: company facts corrected, and the docs made to match what is built
+2026-12-11
+
+A new Claude Code session took over on 2026-12-11 and read every document
+against the code and against the company's own papers. Ahmad answered its
+questions and agreed to one docs-only change. Nothing in the code or the
+database changes here.
+
+**PSEB was not renewed.** The certificate ran from August 2025 to July 2026.
+No renewal has been applied for. From August 2026 Winibex has no valid PSEB
+registration. The `pseb_registered` setting still holds `true` in the
+database; that value is out of date. Nothing in the code reads it, so it
+changes no figure today. Setting it to false needs a migration and is left
+for Ahmad to decide with the tax rows from the research. Whether to renew is
+Ahmad's choice.
+
+**The 30-day PSEB expiry warning was never built.** TAXES.md and UI-GUIDE.md
+described it as if it existed. Nothing reads `pseb_valid_until` or
+`company_profile`, and there is no company profile screen. Both documents
+now say it is a plan.
+
+**The directors are Ahmad Ali Khan, Fazal Mohyud Din, Maryam Nawaz and Hammad
+Ishfaq Malik.** Adeen Naz is a shareholder only. Confirmed by Ahmad.
+
+**Paid-up capital is PKR 100,000,** paid separately by the five shareholders,
+PKR 20,000 each. PKR 1,000,000 is the authorised capital. The documents that
+said "paid-up capital up to PKR 1 million" are corrected. Recorded in
+PROGRESS on 2026-11-06, now carried into the other documents.
+
+**Hammad's PKR 600,000 stays a loan in 2210 for now.** It is PKR 100,000 and
+PKR 500,000, separate from the share capital. Ahmad thinks it may never be
+paid back. He was told once that a company can record such money only as a
+loan or as payment for new shares issued and filed with SECP. He chose to
+keep it as a loan until his accountant friend advises.
+
+**No accountant is formally engaged.** A friend who is an accountant has said
+he will help. Open item J stays open.
+
+**The web app is not a wasm build.** The GitHub workflow builds
+`flutter build web --release`, and the `.htaccess` it writes forces HTTPS and
+falls back to `index.html`, nothing more. DEPLOY.md, OVERVIEW.md, PROGRESS.md
+and AGENTS.md described a `--wasm` build with COOP/COEP and cache headers,
+which was the first plan and was never what ran. The workflow is the truth.
+Moving to wasm later is a separate decision: it needs the COOP/COEP headers
+and CORS checked again with them on.
+
+**The temporary owner hash is committed; the real one never was.** Migration
+003 holds the bcrypt hash of the temporary bootstrap password from
+2026-10-01. The owner changed the password at first sign-in after the reset
+of 2026-10-27, so that hash no longer opens anything. Documents that said the
+owner hash is "never committed" are corrected. Migration 003 is applied and
+is not edited (decision 052).
+
+**AGENTS.md's module list named folders that do not exist.** The dashboard
+route is in `modules/accounts/`. Flags, approvals and transfers are in
+`modules/transactions/`. That is the intended shape; only the wording was
+loose.
+
+**Open item L is closed in the table,** as decision 054 already said. Items I
+and J no longer name a phase that is finished.
+
+**Documentation rule 7 is marked dropped,** as decision 062 already said.
+
+**How work is done from now on.** Claude Code edits the files in the repo
+folder, runs the API tests, lint, Flutter analyze and Flutter tests, and
+commits. It pushes only when Ahmad says "push" at that moment, after any
+migration has been applied in phpMyAdmin. No commit carries an attribution
+line. Anything Ahmad reads comes in the chat and as a PDF. The copy of the
+docs in the claude.ai project is no longer kept; `docs/` in the repo is the
+only one.
+
+**Batch H is live.** Migration 008 was applied on production and the code
+pushed on 2026-12-11. Ahmad signed in on the live site and saw the new "See
+company balances" row on People.
+
+Left alone on purpose, to be settled when the ChatGPT and DeepSeek research
+is compared: the small-company limits in CHART-OF-ACCOUNTS.md, the PRA rate
+in TAXES.md, the s.154A rows, and how money held by directors is recorded.
+
+Known and not built, each needing Ahmad's choice first: a way to add an
+account (the two pass-through accounts exist nowhere yet); a below-zero check
+on cheque and pass-through accounts; a bulk import of entries for the July to
+December catch-up; pinning the Flutter version in the workflow and committing
+`app/pubspec.lock`; removing `api/scripts/probe-deploy.js` and the `start`
+script that points at it, once Ahmad has checked how hPanel starts the API.
+
+---
+
 ## Open, not yet decided
 
 | # | Question | Blocks |
@@ -1603,10 +1691,10 @@ on functions that wait for nothing.
 | F | ~~Two-factor login~~ Decided: password only for now, decision 070 | |
 | G | ~~Auto-reject~~ Decided: never, decision 070 | |
 | H | ~~Staff posting directly~~ Decided: per person, with a limit or none, decision 070. Built, decision 071 | |
-| I | Table package: free grid or Syncfusion community licence. Needs a spike | Phase 1 |
-| J | Accountant review of TAXES.md and CHART-OF-ACCOUNTS.md | Phase 0 |
+| I | Table package: free grid or Syncfusion community licence. Needs a spike | Not blocking. Phase 1 shipped with Flutter's own widgets |
+| J | Accountant review of TAXES.md and CHART-OF-ACCOUNTS.md. No accountant is formally engaged, decision 072 | Entering real tax rates, and relying on any figure for a return |
 | K | ~~PRA registration~~ Answered: not registered. Whether it should be is for the accountant | Phase 1 |
-| L | Switch to argon2id at first deploy, or stay on bcryptjs. See decision 042 | Phase 0 close. Still open: decided at the first real Hostinger deploy |
+| L | ~~argon2id or bcryptjs~~ Decided: bcryptjs stays, decision 054 | |
 | M | Android emulator reaches the local API at 10.0.2.2, not localhost. Note for Phase 7 | Phase 7 |
 | N | ~~Rejected entry's flags~~ Decided, decision 062 | |
 | O | ~~Vendor on withheld tax~~ Decided, decision 062 | |
@@ -1639,6 +1727,5 @@ time: one fact written in several files, and only one copy corrected.
    the two disagree, say so and ask, rather than following either one silently.
    Two conflicts in step 1.1 came from chat instructions quoting superseded
    decisions.
-7. **A guard script, `api/scripts/check-docs.js`,** greps the documents for
-   known contradictions and runs with the test suite. Not yet written; next
-   step.
+7. ~~A guard script, `api/scripts/check-docs.js`~~ Dropped by decision 062.
+   It was never written.

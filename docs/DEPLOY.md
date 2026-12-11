@@ -10,7 +10,7 @@ Status: Phase 1 deployed and live. CI/CD in place.
 | Piece | Where | URL |
 | --- | --- | --- |
 | API | Hostinger Node.js app, deployed from GitHub via Git integration | api-accounting.winibex.com |
-| Web app | Static files from `flutter build web --wasm`, deployed via GitHub Actions + FTP | accounting.winibex.com |
+| Web app | Static files from `flutter build web --release`, deployed via GitHub Actions + FTP | accounting.winibex.com |
 | Database | Hostinger managed MariaDB 11.8 | |
 | Receipts and PDFs | Server disk, outside the web root | |
 | Android | APK distributed internally, Play Store later if wanted | Phase 7 |
@@ -21,10 +21,12 @@ Status: Phase 1 deployed and live. CI/CD in place.
 pulls and restarts automatically. npm install runs on deploy. No build step
 needed for plain Node.
 
-**Web app:** GitHub Actions workflow. On push, it builds
-`flutter build web --wasm`, then uploads the `build/web/` output to Hostinger
-over FTP. The .htaccess file is committed in the repo and deployed with the
-build.
+**Web app:** GitHub Actions workflow, `.github/workflows/deploy-app.yml`. It
+runs when something under `app/` changes on `main`. It runs the Flutter tests,
+builds `flutter build web --release` (the normal JavaScript build, not wasm),
+writes the `.htaccess` file into the build, then uploads `build/web/` to
+Hostinger over FTP. A failed test stops the deploy. The workflow is the
+truth; decision 072.
 
 ## Server facts, confirmed 2026-10-01
 
@@ -74,18 +76,19 @@ Decision 054.
 
 ## Web app .htaccess
 
-The .htaccess file for the web app handles four things:
+The workflow writes the .htaccess file into every build. It handles two
+things:
 
 1. **Force HTTPS.** Redirects all HTTP requests to HTTPS.
 2. **SPA fallback.** All requests that do not match a real file are rewritten
    to `index.html`, so path-based URLs (no hash) work with page refresh and
    direct links.
-3. **COOP/COEP headers.** Required for wasm multithreading:
-   `Cross-Origin-Opener-Policy: same-origin` and
-   `Cross-Origin-Embedder-Policy: credentialless`.
-4. **Cache headers.** Long cache on hashed asset files (JS, CSS, wasm), no
-   cache on `index.html` and `flutter_service_worker.js` so users get updates
-   immediately.
+
+Not done, and only needed if the app moves to a wasm build later: COOP/COEP
+headers (`Cross-Origin-Opener-Policy: same-origin` and
+`Cross-Origin-Embedder-Policy: credentialless`). Also not done: cache headers
+for hashed asset files. Both were in the first plan and never in the
+workflow. Decision 072.
 
 ## First deploy
 
@@ -93,10 +96,13 @@ The .htaccess file for the web app handles four things:
   reported the Node version, and proved password hashing works on the real
   server. **Done 2026-10-03, decision 054.** It also found that the collation
   every migration used does not exist on this server, before a single table was
-  created. The file should be deleted
-- The owner's first password hash was generated locally with
-  `npm run hash:password` and pasted into the seed SQL in phpMyAdmin.
-  `must_change_password` forces a new password on first login
+  created. The file is still in the repo, and the `start` script in
+  `api/package.json` still points at it. Both wait until Ahmad has checked in
+  hPanel how the Node.js app is started. Decision 072
+- The owner's first password hash is the hash of a temporary password,
+  generated locally with `npm run hash:password`. That temporary hash is in
+  migration 003 and so in git. `must_change_password` forces a new password
+  on first login, and the real password has never been in a file
 - **Settled: bcryptjs stays.** 295 ms to hash and 282 ms to verify on the real
   server, well under the second that makes a login feel broken. argon2id is a
   native module and decision 042 records what a failed compile does to a

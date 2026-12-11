@@ -220,7 +220,7 @@ Receipts and records
 - Invoice overdue
 - Manual tax override used
 - Withholding certificate not received from a client 30 days after payment
-- PSEB certificate expiring within 30 days
+- PSEB certificate expiring within 30 days. Planned, not built. Decision 072
 - Quarterly withholding statement due within 10 days and not filed
 - Petty cash below its imprest float
 

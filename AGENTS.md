@@ -25,7 +25,7 @@ docker compose down
 # app
 cd app && flutter pub get
 cd app && flutter run -d chrome
-cd app && flutter build web --wasm
+cd app && flutter build web --release
 cd app && flutter analyze
 cd app && flutter test
 ```
@@ -108,9 +108,10 @@ app/lib/features/<f>/    data/  domain/  application/  presentation/
 app/lib/core/            theme, glossary, http, widgets
 ```
 
-API modules built in Phase 0 and 1: health, auth, accounts, transactions,
-taxes (with `import.js` for bulk files), vendors, cheques, reimbursements,
-attachments, categories, users (with `/people`), dashboard, flags, history,
+API modules built in Phase 0 and 1: health, auth, accounts (with the
+dashboard), transactions (with approvals, flags and transfers), taxes (with
+`import.js` for bulk files), vendors, cheques, reimbursements, attachments,
+categories, users (with `/people`), history (with the opening entry),
 ledger-codes. CSV files are read and written by `core/csv.js`.
 
 App features built: auth, shell (with find on this screen), dashboard,
